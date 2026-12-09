@@ -6171,10 +6171,10 @@ data_020e877c kind:data(any) addr:0x020e877c
 @283 kind:data(any) addr:0x020e879c local
 data_020e87ac kind:data(any) addr:0x020e87ac
 data_020e87c0 kind:data(any) addr:0x020e87c0
-a$9700 kind:data(any) addr:0x020e87dc local
-b$9701 kind:data(any) addr:0x020e87dd local
-c$9702 kind:data(any) addr:0x020e87de local
-d$9703 kind:data(any) addr:0x020e87df local
+useless_020e87dc kind:data(any) addr:0x020e87dc local
+useless_020e87dd kind:data(any) addr:0x020e87dd local
+useless_020e87de kind:data(any) addr:0x020e87de local
+useless_020e87df kind:data(any) addr:0x020e87df local
 iconIndexLookup$2812 kind:data(any) addr:0x020e87e0 local
 @9900 kind:data(any) addr:0x020e87e2 local
 @9901 kind:data(any) addr:0x020e87e5 local

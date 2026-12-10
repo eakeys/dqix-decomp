@@ -230,7 +230,7 @@ bool DetailedTreasureMapData::UpdateFollowingCompletion(bool levelledUp, unsigne
     // custom text encoding (e.g. lowercase a is 0x2A vs ascii 0x61)
     char* playerRelatedPtr = *(char**)((intptr_t)GameState::GetInstance()->GetCartridgeProtagonist() + 0x134);
     unsigned char encodedName[10] = { 0 };
-    EncodeDQ9Text(playerRelatedPtr, encodedName, 1);
+    ConvertAsciiToIndices(playerRelatedPtr, encodedName, 1);
 #else
     // 0200fc28 is the address in the japanese version
     char* encodedName = *(char**)((intptr_t)GameState::GetInstance()->GetCartridgeProtagonist() + 0x134);

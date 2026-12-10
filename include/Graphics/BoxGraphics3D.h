@@ -37,10 +37,11 @@ public:
     // emitted at 02066cc0 (usa) / 0206843c (jpn)
     inline void GetBoxPosition(short* outX, short* outY)
     {
-        if (activeBox_ == NULL)
-            return;
-        *outX = activeBox_->x;
-        *outY = activeBox_->y;
+        if (activeBox_ != NULL)
+        {
+            *outX = activeBox_->x;
+            *outY = activeBox_->y;
+        }
     }
 
     // emitted at 0204c2c4 (usa) / 020432fc (jpn)
@@ -50,6 +51,16 @@ public:
             return;
         activeBox_->x = x;
         activeBox_->y = y;
+    }
+
+    // not emitted?
+    inline void GetBoxSize(short* outW, short* outH)
+    {
+        if (activeBox_ != NULL)
+        {
+            *outW = activeBox_->width;
+            *outH = activeBox_->height;
+        }
     }
 
     // emitted at 02042c3c (usa) / 02043314 (jpn)
@@ -70,7 +81,7 @@ public:
     }
 
     // emitted at 0205cd6c (usa) / 0205e09c (jpn)
-    inline CBool IsBoxActive() const
+    inline CBool IsBoxActive() // don't make this const
     {
         if (activeBox_ != NULL)
             return activeBox_->status == 2;

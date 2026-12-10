@@ -3,6 +3,22 @@
 #include <std_library_functions.h>
 #include <asmhacks.h>
 
+struct Viewport
+{
+    int left;
+    int top;
+    int right;
+    int bottom;
+
+    void Set(int l, int t, int r, int b)
+    {
+        left = l;
+        top = t;
+        right = r;
+        bottom = b;
+    }
+};
+
 #ifdef usa
 struct VarWidthGlyph
 {
@@ -23,7 +39,7 @@ struct VarWidthGlyph
 struct VarWidthFontIndexFile
 {
     /* 0x00 */ unsigned int maybeSignature; // seems to hold "1.1\0"
-    /* 0x04 */ unsigned int numCharEntries;
+    /* 0x04 */ unsigned int numGlyphs;
     /* 0x08 */ unsigned int numKerningEntries;
 
     struct KerningEntry
@@ -111,7 +127,7 @@ struct RenderGlyph
 
     void UploadToVRAM();
 
-    void Draw3D(int color, void* unknown, int alpha);
+    void Draw3D(int color, const Viewport* vp, int alpha);
 
     inline void SetPosition(int x, int y, short z)
     {

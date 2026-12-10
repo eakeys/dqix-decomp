@@ -1,4 +1,4 @@
-#ifndef jpn
+#ifdef usa
 
 #include "UI/Text.h"
 #include "NitroSDK/Graphics.h"
@@ -41,34 +41,30 @@ union StagingSpace
     GlyphPixelBuffer glyphPixelData[32];
 };
 
-static unsigned short* s_glyphIndexAllocationBuffer; // +8
-static char* s_secondaryScratchBuffer; // +c
-static MonospaceFont* s_monospaceFont8; // +10
-static char* s_fullMessageBuffer; // +14
-static StagingSpace* s_stagingSpace; // +0
-static char* s_primaryScratchBuffer; // +18
-static unsigned char* s_windowBorderTiles; // +4
-static TextManager* s_managerInstance; // +1c
-static void* s_unknownSoundObject; // +20 (note this does seem to be a pointer)
-static void* s_unknownExtraBuffer; // +24
-static char* s_currentPageMessageBuffer; // +28
-
-static SafeAllocator s_cursorAllocator; // +3c
-
-static VarWidthFontIndexFile* s_fontIndexFilePtrs[2]; // +2c
-static VarWidthFontDataFile* s_fontDataFilePtrs[2]; // +34
-
 extern char data_01ff9740[];
+extern char data_02108760[];
 
-extern const unsigned char data_020e7a50[]; // probably multiple separate things. We only use stuff at offset 8
-extern const char data_020e7a9c[]; // { 1, 1, 1, 1, 1, 1, 1, 1, 15 }
+static unsigned short* s_glyphIndexAllocationBuffer; 
+static char* s_secondaryScratchBuffer;
+static MonospaceFont* s_monospaceFont8;
+static char* s_fullMessageBuffer;
+static StagingSpace* s_stagingSpace;
+static char* s_primaryScratchBuffer;
+static unsigned char* s_windowBorderTiles;
+static TextManager* s_managerInstance;
+static void* s_unknownSoundObject;
+static void* s_unknownExtraBuffer;
+static char* s_currentPageMessageBuffer;
+
+static SafeAllocator s_cursorAllocator;
+
+static VarWidthFontIndexFile* s_fontIndexFilePtrs[2];
+static VarWidthFontDataFile* s_fontDataFilePtrs[2];
 
 static const int s_fontSpacingTable[2] = { 2, 3 };
 
-extern char data_02108760[];
-
-static void SetF8MesFile(void* to);
-void FixJPNFontPointers(void* fileData);
+void FixMonospaceFontPointers(void* fileData);
+void LoadCustomFonts(SafeAllocator* alloc);
 
 extern "C"
 {
@@ -82,8 +78,6 @@ extern "C"
     void func_0205e944(void*, int);
     void func_0205eaa0(void*, int, void*);
     void func_0205eabc(void*, void*, int);
-
-    void func_020656e4(TextManager*, int);
 
     // close quest screen maybe?
     void func_0208beb4(void*);
@@ -165,28 +159,24 @@ int Unused_AddSolidTag(char* buffer, int a, int b)
     return writePos + sprintf(writePos, "<SOLID=%d,%d>", a, b) - buffer;
 }
 
-// Couldn't find a call site in game, but there's a bunch in overlay 2
 int AddFrameTag(char* buffer, int col, int x, int y, int width, int height)
 {
     char* writePos = buffer + func_020d2ff0(buffer);
     return writePos + sprintf(writePos, "<FRAME=%d,%d,%d,%d,%d>", col, x, y, width, height) - buffer;
 }
 
-// called twice in overlay 2
 int AddWireTag(char* buffer, int col, int x, int y, int width, int height)
 {
     char* writePos = buffer + func_020d2ff0(buffer);
     return writePos + sprintf(writePos, "<WIRE=%d,%d,%d,%d,%d>", col, x, y, width, height) - buffer;
 }
 
-// used to draw a horizontal line in skill point menu, parameter is y coordinate relative to container?
 int AddLineTag(char* buffer, int y)
 {
     char* writePos = buffer + func_020d2ff0(buffer);
     return writePos + sprintf(writePos, "<LINE=%d>", y) - buffer;
 }
 
-// horizontal line segment, not sure about first argument
 int AddLineXTag(char* buffer, int col, int left, int right, int y)
 {
     char* writePos = buffer + func_020d2ff0(buffer);
@@ -271,18 +261,18 @@ int AddDBTag(char* buffer, int arg1, int arg2, int arg3)
     return writePos + sprintf(writePos, "<DB=%d,%d,%d>", arg1, arg2, arg3) - buffer;
 }
 
-// used once in overlay 17 with args 3,2, not sure of purpose
-int AddTenTag(char* buffer, int x, int y)
+// create a line of dots at the bottom right of the control
+int AddTenTag(char* buffer, int dotCount, int dotSize)
 {
     char* writePos = buffer + func_020d2ff0(buffer);
-    return writePos + sprintf(writePos, "<TEN=%d,%d>", x, y) - buffer;
+    return writePos + sprintf(writePos, "<TEN=%d,%d>", dotCount, dotSize) - buffer;
 }
 
 // used for e.g. "Whose?" when assigning skill points out of battle
-int AddTitleTag(char* buffer, const char* text, int index)
+int AddTitleTag(char* buffer, const char* text, int yCoord)
 {
     char* writePos = buffer + func_020d2ff0(buffer);
-    return writePos + sprintf(writePos, "<TITLE=%d>%s</TITLE>", index, text) - buffer;
+    return writePos + sprintf(writePos, "<TITLE=%d>%s</TITLE>", yCoord, text) - buffer;
 }
 
 // used somewhere in overlay 3 (shops, inn, bank?) but I couldn't find it
@@ -292,8 +282,6 @@ int AddTalkTag(char* buffer, const char* text)
     return writePos + sprintf(writePos, "<TALK>%s</TALK>", text) - buffer;
 }
 
-// used for percentages in battle records to right-align them, number
-// is offset from its (invisible) container
 int AddXRightTag(char* buffer, const char* text, int xright)
 {
     char* writePos = buffer + func_020d2ff0(buffer);
@@ -316,12 +304,12 @@ int AddCenteredText(char* buffer, const char* text, int containerWidth, int font
 
 }
 
-int MeasureTextWidth(const char* text, int fontType)
+int MeasureTextWidth(const char* text, int fontID)
 {
     if (text == NULL)
         return 0;
 
-    unsigned char spaceSize = s_fontSpacingTable[fontType];
+    unsigned char spaceSize = s_fontSpacingTable[fontID];
     unsigned char lastGlyphIndex = 0xff;
     unsigned char thisGlyphIndex;
     int totalWidth = 0;
@@ -332,7 +320,7 @@ int MeasureTextWidth(const char* text, int fontType)
             break;
 
         int thisCharWidth = spaceSize + 1;
-        int glyphIndex = GetNextFontGlyphIndex(text, fontType);
+        int glyphIndex = GetNextFontGlyphIndex(text, fontID);
         if (glyphIndex < 0)
         {
             lastGlyphIndex = 0xff;
@@ -341,8 +329,8 @@ int MeasureTextWidth(const char* text, int fontType)
         else
         {
             thisGlyphIndex = glyphIndex;
-            const VarWidthGlyph* entry = GetFontGlyphByIndex(glyphIndex, fontType);
-            int kerning = GetFontGlyphKerning(lastGlyphIndex, thisGlyphIndex, fontType);
+            const VarWidthGlyph* entry = GetFontGlyphByIndex(glyphIndex, fontID);
+            int kerning = GetFontGlyphKerning(lastGlyphIndex, thisGlyphIndex, fontID);
             thisCharWidth = entry->width + 1 + kerning;
             text += entry->tagLength;
             lastGlyphIndex = thisGlyphIndex;
@@ -368,6 +356,12 @@ TextManager* TextManager::GetInstance()
 const unsigned char* GetWindataTile(int id)
 {
     return s_windowBorderTiles + (id * 32);
+}
+
+static inline void SetF8MesFile(void* to)
+{
+    if (to != NULL)
+        s_monospaceFont8 = (MonospaceFont*)to;
 }
 
 void InitializeTextSystem(SafeAllocator* alloc)
@@ -415,6 +409,7 @@ void InitializeTextSystem(SafeAllocator* alloc)
             bufferCapacity - fontInnerFileOffset, "f8.mes");
         unsigned int alignedLength = (fontInnerFileSize + 3) & ~3;
         reader.Reset();
+        // silly remnant of jpn code with 4 monospace fonts
         fontInnerFileSize = zero + (zero + (zero + alignedLength));
         memcpy(data_01ff9740, fontLv5Storage + fontInnerFileOffset, fontInnerFileSize);
     }
@@ -428,7 +423,7 @@ void InitializeTextSystem(SafeAllocator* alloc)
     func_02094a24(unknownObject);
     func_02094a20(unknownObject, alloc);
     func_02094a10(unknownObject);
-    FixJPNFontPointers(data_01ff9740 + zero);
+    FixMonospaceFontPointers(data_01ff9740 + zero);
 
     SetF8MesFile(data_01ff9740 + zero);
     
@@ -454,27 +449,27 @@ char* GetTextTagEnd(char* input)
     return NULL;
 }
 
-int GetNextFontGlyphIndex(const char* tag, int fontType)
+int GetNextFontGlyphIndex(const char* tag, int fontID)
 {
     if (tag == NULL)
         return -1;
-    const VarWidthFontIndexFile* file = s_fontIndexFilePtrs[fontType];
-    for (unsigned int i = 0; i < file->numCharEntries; i++)
+    const VarWidthFontIndexFile* indexFile = s_fontIndexFilePtrs[fontID];
+    for (unsigned int i = 0; i < indexFile->numGlyphs; i++)
     {
-        const VarWidthGlyph& glyph = file->glyphs[i];
+        const VarWidthGlyph& glyph = indexFile->glyphs[i];
         if (memcmp(glyph.tag, tag, glyph.tagLength) == 0)
             return i;
     }
     return -1;
 }
 
-VarWidthGlyph* GetNextFontGlyph(const char* tag, int fontType)
+VarWidthGlyph* GetNextFontGlyph(const char* tag, int fontID)
 {
     if (tag == NULL)
         return NULL;
 
-    VarWidthFontIndexFile* indexFile = s_fontIndexFilePtrs[fontType];
-    for (unsigned int i = 0; i < indexFile->numCharEntries; i++)
+    VarWidthFontIndexFile* indexFile = s_fontIndexFilePtrs[fontID];
+    for (unsigned int i = 0; i < indexFile->numGlyphs; i++)
     {
         VarWidthGlyph* glyph = &indexFile->glyphs[i];
         if (memcmp(glyph->tag, tag, glyph->tagLength) == 0)
@@ -484,21 +479,21 @@ VarWidthGlyph* GetNextFontGlyph(const char* tag, int fontType)
     return NULL;
 }
 
-VarWidthGlyph* GetFontGlyphByIndex(int glyph, int fontType)
+VarWidthGlyph* GetFontGlyphByIndex(int glyph, int fontID)
 {
-    VarWidthFontIndexFile* file = s_fontIndexFilePtrs[fontType];
-    if (glyph >= 0 && glyph < file->numCharEntries)
+    VarWidthFontIndexFile* file = s_fontIndexFilePtrs[fontID];
+    if (glyph >= 0 && glyph < file->numGlyphs)
         return &file->glyphs[glyph];
     return NULL;
 }
 
-int GetFontGlyphKerning(int leftGlyph, int rightGlyph, int fontType)
+int GetFontGlyphKerning(int leftGlyphIndex, int rightGlyphIndex, int fontID)
 {
-    VarWidthFontIndexFile* file = s_fontIndexFilePtrs[fontType];
+    VarWidthFontIndexFile* file = s_fontIndexFilePtrs[fontID];
     unsigned int numKerningEntries = file->numKerningEntries;
 
     VarWidthFontIndexFile::KerningEntry* loopEntry = file->kerning;
-    uint16_t targetPair = (leftGlyph & 0xff) | ((rightGlyph & 0xff) << 8);
+    uint16_t targetPair = (leftGlyphIndex & 0xff) | ((rightGlyphIndex & 0xff) << 8);
     for (unsigned int i = 0; i < numKerningEntries; i++)
     {
         if (loopEntry->glyphPair == targetPair)
@@ -508,23 +503,23 @@ int GetFontGlyphKerning(int leftGlyph, int rightGlyph, int fontType)
     return 0;
 }
 
-VarWidthFontDataFile* GetFontDataFile(int fontType)
+VarWidthFontDataFile* GetFontDataFile(int fontID)
 {
-    return s_fontDataFilePtrs[fontType];
+    return s_fontDataFilePtrs[fontID];
 }
 
-int GetFontSpaceSize(int fontType)
+int GetFontSpaceSize(int fontID)
 {
-    return s_fontSpacingTable[fontType];
+    return s_fontSpacingTable[fontID];
 }
 
-int MeasureNumberTextWidth(int fontType, int num)
+int MeasureNumberTextWidth(int fontID, int num)
 {
     char buffer[32] = {0};
     if (num < 0)
         num = -num;
     sprintf(buffer, "%d", num);
-    return MeasureTextWidth(buffer, fontType);
+    return MeasureTextWidth(buffer, fontID);
 }
 
 int MeasureNumberTextWidthGivenSize(int fontSize, int num)
@@ -532,7 +527,7 @@ int MeasureNumberTextWidthGivenSize(int fontSize, int num)
     return MeasureNumberTextWidth(GetFontIDBySize(fontSize), num);
 }
 
-int EncodeDQ9Text(char* decoded, unsigned char* output, int fontType)
+int ConvertAsciiToIndices(const char* decoded, unsigned char* output, int fontType)
 {
     if (output == NULL)
         return 0;
@@ -575,7 +570,7 @@ int EncodeDQ9Text(char* decoded, unsigned char* output, int fontType)
     return outputLength;
 }
 
-void DecodeDQ9Text(const unsigned char* encoded, char* output, int fontType)
+void ConvertIndicesToAscii(const unsigned char* encoded, char* output, int fontType)
 {
     if (output == NULL)
         return;
@@ -611,7 +606,7 @@ void DecodeDQ9Text(const unsigned char* encoded, char* output, int fontType)
     }
 }
 
-void LoadCustomFont(SafeAllocator* alloc, const char* name, VarWidthFontIndexFile** ppIndex, VarWidthFontDataFile** ppData)
+static void LoadCustomFont(SafeAllocator* alloc, const char* name, VarWidthFontIndexFile** ppIndex, VarWidthFontDataFile** ppData)
 {
     char fileName[64] = {0};
     sprintf(fileName, "data/pack_lv5/fi_%s.bin", name);
@@ -630,7 +625,7 @@ void LoadCustomFont(SafeAllocator* alloc, const char* name, VarWidthFontIndexFil
         basePtr->tagPool = (const char*)(baseAddr + (intptr_t)basePtr->tagPool);
 
         VarWidthGlyph* entry;
-        for (unsigned int i = 0; i < basePtr->numCharEntries; i++)
+        for (unsigned int i = 0; i < basePtr->numGlyphs; i++)
         {
             entry = basePtr->glyphs + i;
             entry->tag = (const char*)(baseAddr + (intptr_t)entry->tag);
@@ -662,13 +657,7 @@ void LoadCustomFonts(SafeAllocator* alloc)
     BackgroundLoader::RemoveLockGlobal();
 }
 
-static void SetF8MesFile(void* to)
-{
-    if (to != NULL)
-        s_monospaceFont8 = (MonospaceFont*)to;
-}
-
-void FixJPNFontPointers(void* fileData)
+void FixMonospaceFontPointers(void* fileData)
 {
     if (fileData == NULL)
         return;
@@ -677,11 +666,15 @@ void FixJPNFontPointers(void* fileData)
     font->pixelData = (unsigned char*)((intptr_t)font + (intptr_t)font->pixelData);
 }
 
-MonospaceFont* GetJPNFont(int size)
+MonospaceFont* GetMonospaceFont(int size)
 {
     MonospaceFont* font = NULL;
-    if (size == 8)
+    switch (size)
+    {
+    case 8:
         font = s_monospaceFont8;
+        break;
+    }
     return font;
 }
 
@@ -690,7 +683,7 @@ void* GetFontStagingSpace()
     return s_stagingSpace;
 }
 
-const void* GetJPNCharacterBitmap(MonospaceFont* font, const char* sjis)
+const void* GetMonospaceGlyphBitmap(MonospaceFont* font, const char* sjis)
 {
     if (font == NULL)
         return NULL;
@@ -720,22 +713,22 @@ const void* GetJPNCharacterBitmap(MonospaceFont* font, const char* sjis)
     return NULL;
 }
 
-const void* GetJPNCharacterBitmap(int size, const char* sjis)
+const void* GetMonospaceGlyphBitmap(int size, const char* sjis)
 {
     if (sjis == NULL)
         return NULL;
 
-    MonospaceFont* font = GetJPNFont(size);
-    const void* bitmap = GetJPNCharacterBitmap(font, sjis);
+    MonospaceFont* font = GetMonospaceFont(size);
+    const void* bitmap = GetMonospaceGlyphBitmap(font, sjis);
     if (bitmap != NULL)
         return bitmap;
 
     font = func_02094b44(func_02094a00(), size);
-    bitmap = GetJPNCharacterBitmap(font, sjis);
+    bitmap = GetMonospaceGlyphBitmap(font, sjis);
     return bitmap;
 }
 
-int TextManager::MaybeAcquireGlyphVRAM(unsigned char *bitfield, unsigned int numBytes)
+int TextManager::AcquireGlyphVRAM(unsigned char* bitfield, unsigned int numBytes)
 {
     for (unsigned int byteIdx = 0; byteIdx < numBytes; bitfield++, byteIdx++)
     {
@@ -753,7 +746,7 @@ int TextManager::MaybeAcquireGlyphVRAM(unsigned char *bitfield, unsigned int num
     return -1;
 }
 
-void TextManager::MaybeReleaseGlyphVRAM(unsigned char* bitfield, int idx)
+void TextManager::ReleaseGlyphVRAM(unsigned char* bitfield, int idx)
 {
     unsigned int lookupIdx = idx >> 3;
     unsigned int lookupBit = idx & 7;
@@ -765,7 +758,7 @@ void TextManager::SetActiveTextBox(TextBox* to)
     textBoxGraphics_19e0_.activeBox_ = to;
 }
 
-void TextManager::SetMainTextBoxActive()
+void TextManager::RevertActiveTextBox()
 {
     SetActiveTextBox(&mainTextBox_914_);
 }
@@ -775,7 +768,7 @@ void TextManager::SetTextureArena(TextureArena* to)
     textureArena_1e28_ = to;
 }
 
-void TextManager::SetModeOverworldMessage()
+void TextManager::ConfigureForOverworldMessage()
 {
     mojiArg1_1860_ = 12;
     mojiArg2_1864_ = 16;
@@ -785,8 +778,6 @@ void TextManager::SetModeOverworldMessage()
     effects_195b_ |= 2;
 }
 
-void SetViewport(int* viewport, int left, int top, int right, int bottom);
-
 void TextManager::ConfigureMainTextBox(int x, int y, int width, int height)
 {
     centerX_990_ = x + (width >> 1);
@@ -794,21 +785,13 @@ void TextManager::ConfigureMainTextBox(int x, int y, int width, int height)
     textBoxGraphics_19e0_.SetBoxSize(width, height);
     unknown_1858_ = x;
     unknown_185c_ = y + 8;
-    SetViewport(unknown_1848_, x, y + 8, x + width, y + height);
-}
-
-void SetViewport(int* viewport, int left, int top, int right, int bottom)
-{
-    viewport[0] = left;
-    viewport[1] = top;
-    viewport[2] = right;
-    viewport[3] = bottom;
+    viewport_.Set(x, y + 8, x + width, y + height);
 }
 
 void TextManager::Initialize()
 {
-    maybePartySize_30_ = 0xff;
-    maybeNumAlive_31_ = 0xff;
+    maybePartySize_30_ = -1;
+    maybeNumAlive_31_ = -1;
     objUI_38_ = NULL;
     unknown_3c_ = 9;
     unknown_8c_ = NULL;
@@ -865,18 +848,18 @@ void TextManager::Initialize()
     waitTimeQueueIndex_19ad_ = 0;
     RecordWaitTimeValue(0, -1);
     cenTag_19b8_ = 0;
-    unknown_1848_[0] = 0;
-    unknown_1848_[1] = 0;
-    unknown_1848_[2] = 256;
-    unknown_1848_[3] = 192;
-    SetViewport(unknown_1848_, 0, 136, 256, 192);
+    viewport_.left = 0;
+    viewport_.top = 0;
+    viewport_.right = 256;
+    viewport_.bottom = 192;
+    viewport_.Set(0, 136, 256, 192);
     unknown_19b9_ = 1;
     unknown_1858_ = 0;
     unknown_185c_ = 136;
     mojiArg1_1860_ = 12;
     mojiArg2_1864_ = 16;
     cursorBlinkTimer_19ae_ = 0;
-    cursorVisibleThisFrame_19af_ = 0;
+    cursorVisibleThisFrame_19af_ = false;
     unknown_1868_ = 0;
     npcID_1838_ = -1;
     npcPriorRotation_183c_ = 0;
@@ -902,17 +885,8 @@ void TextManager::Initialize()
     func_020bc078(&s_unknownSoundObject);
     unknown_19d0_ = 0;
     unknown_19da_ = -1;
-    fontIndex_19dc_ = 1;
+    fontID_ = 1;
     showWindow_19b1_ = false;
-}
-
-void TextBox::Reset()
-{
-    x = y = width = height = 0;
-    status = 0;
-    unknown_c = 0;
-    scaleX = scaleY = 0;
-    color = 0x7fff;
 }
 
 void TextManager::Destroy()
@@ -946,7 +920,7 @@ void TextManager::ResetBoxes()
     textBoxGraphics_19e0_.activeBox_ = &mainTextBox_914_;
     showWindow_19b1_ = false;
     cursorBlinkTimer_19ae_ = 0;
-    cursorVisibleThisFrame_19af_ = 0;
+    cursorVisibleThisFrame_19af_ = false;
     unknown_19bd_ = 0;
     npcID_1838_ = -1;
     npcPriorRotation_183c_ = 0;
@@ -959,10 +933,12 @@ void TextManager::ResetTextBGLayers()
     if (unknown_19cc_ != 0)
     {
         unknown_19cc_ = 0;
-        StagingSpace* indices = s_stagingSpace;
-        memset(indices, 0, sizeof(StagingSpace));
-        StageMemoryToVRAM(VRAMSubregion_MainBG2Screen, indices->backgroundIndexBuffer, 0, 0x800, true, false);
-        StageMemoryToVRAM(VRAMSubregion_MainBG3Screen, indices->backgroundIndexBuffer, 0, 0x800, true, false);
+        StagingSpace* stagingSpace = s_stagingSpace;
+        memset(stagingSpace, 0, sizeof(StagingSpace));
+        StageMemoryToVRAM(VRAMSubregion_MainBG2Screen, 
+            stagingSpace->backgroundIndexBuffer, 0, 0x800, true, false);
+        StageMemoryToVRAM(VRAMSubregion_MainBG3Screen, 
+            stagingSpace->backgroundIndexBuffer, 0, 0x800, true, false);
         void* bg1screen = (void*)GetMainBG1ScreenBase();
         if (bg1screen != NULL)
             memset(bg1screen, 0, 0x800);
@@ -1014,7 +990,8 @@ void TextManager::InitializeRenderGlyphs()
         0x7fff, 0x14a5, 0x0000, 0x7fff
     };
 
-    StageMemoryToVRAM(VRAMSubregion_TexturePalette, glyphPalette, RenderGlyph::s_paletteBase, 0x20, true, true);
+    StageMemoryToVRAM(VRAMSubregion_TexturePalette,
+        glyphPalette, RenderGlyph::s_paletteBase, 0x20, true, true);
     for (int i = 0; i < 0x80; i++)
     {
         glyphs_[i].Destroy();
@@ -1121,7 +1098,7 @@ struct TextBoxBounds
     }
 };
 
-void DrawTextBoxBorderTile(BGTextUIControl* renderer, short x, short y, int idx)
+static void DrawTextBoxBorderTile(BGTextUIControl* renderer, short x, short y, int idx)
 {
     if (renderer == NULL)
         return;
@@ -1131,7 +1108,7 @@ void DrawTextBoxBorderTile(BGTextUIControl* renderer, short x, short y, int idx)
     renderer->BlitBitmap4Bit(tileBase, x, y, 8, 8, 0xf0, 0x0f);
 }
 
-void DrawTextBoxBorder2D(BGTextUIControl* renderer, const TextBoxBounds* bounds)
+static void DrawTextBoxBorder2D(BGTextUIControl* renderer, const TextBoxBounds* bounds)
 {
     if (renderer == NULL || bounds == NULL)
         return;
@@ -1146,20 +1123,20 @@ void DrawTextBoxBorder2D(BGTextUIControl* renderer, const TextBoxBounds* bounds)
     bottom -= 8;
     if (left < 0 || top < 0 || bottom < 0 || right < 0) return;
     for (short x = left + 8; x < right; x += 8)
-        DrawTextBoxBorderTile(renderer, x, top, 1);
+        DrawTextBoxBorderTile(renderer, x, top, WindataTile_WindowBorder_Top);
     for (short x = left + 8; x < right; x += 8)
-        DrawTextBoxBorderTile(renderer, x, bottom, 6);
+        DrawTextBoxBorderTile(renderer, x, bottom, WindataTile_WindowBorder_Bottom);
     for (short y = top + 8; y < bottom; y += 8)
-        DrawTextBoxBorderTile(renderer, left, y, 3);
+        DrawTextBoxBorderTile(renderer, left, y, WindataTile_WindowBorder_Left);
     for (short y = top + 8; y < bottom; y += 8)
-        DrawTextBoxBorderTile(renderer, right, y, 4);
-    DrawTextBoxBorderTile(renderer, left, top, 0);
-    DrawTextBoxBorderTile(renderer, right, top, 2);
-    DrawTextBoxBorderTile(renderer, left, bottom, 5);
-    DrawTextBoxBorderTile(renderer, right, bottom, 7);
+        DrawTextBoxBorderTile(renderer, right, y, WindataTile_WindowBorder_Right);
+    DrawTextBoxBorderTile(renderer, left, top, WindataTile_WindowBorder_TopLeft);
+    DrawTextBoxBorderTile(renderer, right, top, WindataTile_WindowBorder_TopRight);
+    DrawTextBoxBorderTile(renderer, left, bottom, WindataTile_WindowBorder_BottomLeft);
+    DrawTextBoxBorderTile(renderer, right, bottom, WindataTile_WindowBorder_BottomRight);
 }
 
-void DrawTextBoxBackground(unsigned short* tileBuffer, const TextBoxBounds* bounds, int boxStyle)
+static void DrawTextBoxBackground(unsigned short* tileBuffer, const TextBoxBounds* bounds, int boxStyle)
 {
     if (tileBuffer == NULL || bounds == NULL)
         return;
@@ -1211,7 +1188,7 @@ void DrawTextBoxBackground(unsigned short* tileBuffer, const TextBoxBounds* boun
     }
 }
 
-void ClearGlyphTextureVRAM(TextureArena* arena)
+static void ClearGlyphTextureVRAM(TextureArena* arena)
 {
     void* staging = AllocateVRAMStagingMemory(0x80 * 96);
     if (staging == NULL)
@@ -1219,7 +1196,8 @@ void ClearGlyphTextureVRAM(TextureArena* arena)
     
     unsigned int vramOffset = (unsigned short)arena->GetImageHandle() << 3;
     memset(staging, 0, 0x80 * 96);
-    StageMemoryToVRAM(VRAMSubregion_TextureImage, staging, vramOffset, 0x80 * 96, true, false);
+    StageMemoryToVRAM(VRAMSubregion_TextureImage,
+        staging, vramOffset, 0x80 * 96, true, false);
     FreeVRAMStagingMemory(staging);
 }
 
@@ -1229,7 +1207,7 @@ void TextManager::RefreshGraphics(bool arg)
     {
         int shakeX, shakeY;
         GetBoxShakeOffset(&shakeX, &shakeY);
-        ClearUIElement(mainUIElement_34_);
+        ClearBGRenderer(mainUIElement_34_);
 
         BGTextUIControl* ui = mainUIElement_34_;
         unsigned char* pixelBuffer = ui->charBuffer_;
@@ -1261,21 +1239,12 @@ void TextManager::RefreshGraphics(bool arg)
                 {
                     BoxGraphics3D* substruct = &textBoxGraphics_19e0_;
                     substruct->activeBox_ = &speakerTextBox_930_;
-                    // fix this with, most likely, an inline call
-                    bool speakerBoxReady = (substruct->activeBox_ != NULL) ? (substruct->activeBox_->status == 2) : false;
-                    if (speakerBoxReady)
+                    if (substruct->IsBoxActive())
                     {
                         short boxX, boxY, boxW, boxH;
-                        if (substruct->activeBox_ != NULL)
-                        {
-                            boxX = substruct->activeBox_->x;
-                            boxY = substruct->activeBox_->y;
-                        }
-                        if (substruct->activeBox_ != NULL)
-                        {
-                            boxW = substruct->activeBox_->width;
-                            boxH = substruct->activeBox_->height;
-                        }
+                        substruct->GetBoxPosition(&boxX, &boxY);
+                        substruct->GetBoxSize(&boxW, &boxH);
+
                         speakerBoxBounds.SetBounds(boxX + shakeX, boxY + shakeY, boxW, boxH);
                         DrawTextBoxBorder2D(mainUIElement_34_, &speakerBoxBounds);
                         speakerBoxBounds.SetBounds(boxX, boxY, boxW, boxH);
@@ -1307,7 +1276,8 @@ void TextManager::RefreshGraphics(bool arg)
                 for (i = 0; i < numTilesY; i++)
                 {
                     int rowSize = numTilesX * 32;
-                    StageMemoryToVRAM(VRAMSubregion_MainBG3Character, source, vramOffset, rowSize, true, false);
+                    StageMemoryToVRAM(VRAMSubregion_MainBG3Character,
+                        source, vramOffset, rowSize, true, false);
                     source += rowSize;
                     vramOffset += 32 * 32;
                 }
@@ -1330,7 +1300,8 @@ void TextManager::RefreshGraphics(bool arg)
                         DrawTextBoxBackground(windowTiles, &mainBoxBounds, 0);
                         DrawTextBoxBackground(windowTiles, &speakerBoxBounds, 1);
                         DrawTextBoxBackground(windowTiles, &optionBoxBounds, 2);
-                        StageMemoryToVRAM(VRAMSubregion_MainBG2Screen, windowTiles, 0, 0x800, true, false);
+                        StageMemoryToVRAM(VRAMSubregion_MainBG2Screen,
+                            windowTiles, 0, sizeof(s_stagingSpace->backgroundIndexBuffer), true, false);
                     }
                 }
 
@@ -1347,7 +1318,8 @@ void TextManager::RefreshGraphics(bool arg)
                         stagingSpace->textBorderIndexBuffer[i] = 0;
                     for (unsigned short i = 0x100; i < 0x300; i++)
                         stagingSpace->textBorderIndexBuffer[i] = i;
-                    StageMemoryToVRAM(VRAMSubregion_MainBG3Screen, stagingSpace->textBorderIndexBuffer, 
+                    StageMemoryToVRAM(VRAMSubregion_MainBG3Screen,
+                        stagingSpace->textBorderIndexBuffer, 
                         0, sizeof(stagingSpace->textBorderIndexBuffer), true, false);
                 }
             }
@@ -1359,7 +1331,6 @@ void TextManager::RefreshGraphics(bool arg)
 
         if (unknown_998_ == 0)
         {
-            // equivalent to calling Close() and inlining it
             DestroyRenderGlyphs();
             ResetTextBGLayers();
             ResetBoxes();
@@ -1393,7 +1364,7 @@ void TextManager::RefreshGraphics(bool arg)
                 rglyph->UploadToVRAM();
                 textureArena_1e28_->Save();
             }
-            MaybeReleaseGlyphVRAM(substruct_2cc_, rglyph->bitAllocationIndex);
+            ReleaseGlyphVRAM(substruct_2cc_, rglyph->bitAllocationIndex);
         }
     }
 
@@ -1607,7 +1578,7 @@ void TextManager::DrawDialogueOptions(bool use2D)
         dialogueOptions_90_.Draw(use2D);
 }
 
-void GetUIElementTopRight(const BGTextUIControl* elt, short* outX, short* outY)
+static void GetCursorDrawPosition(const BGTextUIControl* elt, short* outX, short* outY)
 {
     if (elt == NULL)
         return;
@@ -1630,7 +1601,7 @@ void TextManager::DrawBlinkingCursor(bool use2D)
         if (use2D)
         {
             short x, y;
-            GetUIElementTopRight(mainUIElement_34_, &x, &y);
+            GetCursorDrawPosition(mainUIElement_34_, &x, &y);
             int left = x - 3;
             int top = y;
             int right = x + 4;
@@ -1644,7 +1615,7 @@ void TextManager::DrawBlinkingCursor(bool use2D)
     if (use2D)
     {
         short baseX, baseY;
-        GetUIElementTopRight(mainUIElement_34_, &baseX, &baseY);
+        GetCursorDrawPosition(mainUIElement_34_, &baseX, &baseY);
         if (cursorBlinkTimer_19ae_ > 15)
         {
             for (short scanline = 0; scanline < 4; scanline++)
@@ -1703,9 +1674,14 @@ void TextManager::GetLineCenteringOffsets(int *outXs, int *outYs) const
     InternalGetLineCenteringOffsets(outXs, outYs);
 }
 
-void WriteControlWord(char**, int control);
+static inline void WriteControlWord(char** ppText, int control)
+{
+    unsigned short u16ctrl = control;
+    *((*ppText)++) = u16ctrl;
+    *((*ppText)++) = u16ctrl >> 8;
+}
 
-void TextManager::ConvertFormatTagsAndSpecialCharacters(const char *in, char *out)
+void TextManager::ConvertFormatTagsAndSpecialCharacters(const char* in, char* out)
 {
     if (in == NULL || out == NULL)
         return;
@@ -1757,13 +1733,6 @@ void TextManager::ConvertFormatTagsAndSpecialCharacters(const char *in, char *ou
         *out++ = *in++;
     }
     WriteControlWord(&out, ControlWord_End);
-}
-
-void WriteControlWord(char** ppText, int control)
-{
-    unsigned short u16ctrl = control;
-    *((*ppText)++) = u16ctrl;
-    *((*ppText)++) = u16ctrl >> 8;
 }
 
 const char* TextManager::HandleImmediateBoxTags(const char* in)
@@ -1900,7 +1869,7 @@ const char* TextManager::HandleImmediateBoxTags(const char* in)
     return in;
 }
 
-void TextManager::ClearUIElement(BGTextUIControl* element)
+void TextManager::ClearBGRenderer(BGTextUIControl* element)
 {
     element->Reset();
     unsigned char* allocation = (unsigned char*)AllocateVRAMStagingMemory(0x4800);
@@ -1954,24 +1923,28 @@ static void ReloadBGLayers()
     {
         memset(stagingSpace, 0, 0x1000);
         for (unsigned char i = 0; i < 6; i++)
-            StageMemoryToVRAM(VRAMSubregion_MainBG3Character, stagingSpace, 0x1000 * i, 0x1000, true, false);
+            StageMemoryToVRAM(VRAMSubregion_MainBG3Character,
+                stagingSpace, 0x1000 * i, 0x1000, true, false);
         
         const void* windowBackgroundData = s_windowBorderTiles + 0x280;
         if (windowBackgroundData != NULL)
-            StageMemoryToVRAM(VRAMSubregion_MainBG2Character, windowBackgroundData, 0x20, 0x900, true, false);
+            StageMemoryToVRAM(VRAMSubregion_MainBG2Character,
+                windowBackgroundData, 0x20, 0x900, true, false);
     }
 
     if (stagingSpace != NULL)
     {
         memset(stagingSpace, 0, 0x1000);
-        StageMemoryToVRAM(VRAMSubregion_MainBG2Screen, stagingSpace, 0, 0x800, true, false);
+        StageMemoryToVRAM(VRAMSubregion_MainBG2Screen,
+            stagingSpace, 0, 0x800, true, false);
         unsigned short* screenBuffer = stagingSpace->textBorderIndexBuffer;
         for (unsigned short i = 0; i < 0x300; i++)
         {
             *screenBuffer = i;
             screenBuffer++;
         }
-        StageMemoryToVRAM(VRAMSubregion_MainBG3Screen, stagingSpace, 0, 0x800, true, false);
+        StageMemoryToVRAM(VRAMSubregion_MainBG3Screen,
+            stagingSpace, 0, 0x800, true, false);
         void* bg1Base = (void*)GetMainBG1ScreenBase();
         if (bg1Base != NULL)
             memset(bg1Base, 0, 0x800);
@@ -2021,8 +1994,6 @@ void TextManager::AddMessage(const char* msg, int graphicsMode)
     maybeNumAlive_31_ = -1;
 }
 
-extern char data_02108760[];
-
 void TextManager::ShowMessage(const char *msg, int graphicsMode, int width)
 {
     GameState* gs = GameState::GetInstance();
@@ -2038,7 +2009,7 @@ void TextManager::ShowMessage(const char *msg, int graphicsMode, int width)
         func_020dcf7c(probablyItemID, &itemNoun);
         items_18_[0] = &itemNoun;
     }
-    fontIndex_19dc_ = 1;
+    fontID_ = 1;
     if (msg == NULL)
         return;
 
@@ -2156,10 +2127,10 @@ void TextManager::ShowMessage(const char *msg, int graphicsMode, int width)
         char* tempBufferA = pageScratchBuffer_60_;
         char* tempBufferB = scratchBuffer_64_;
         SubstituteValueTags(msg, tempBufferA);
-        SubstituteUnsupportedCharacters(tempBufferA, tempBufferB, fontIndex_19dc_);
-        SubstituteConditionals(tempBufferB, tempBufferA, fontIndex_19dc_);
-        SubstituteNamesAndArticles(tempBufferA, tempBufferB, fontIndex_19dc_);
-        SubstituteCaps(tempBufferB, tempBufferA, fontIndex_19dc_);
+        SubstituteUnsupportedCharacters(tempBufferA, tempBufferB, fontID_);
+        SubstituteConditionals(tempBufferB, tempBufferA, fontID_);
+        SubstituteNamesAndArticles(tempBufferA, tempBufferB, fontID_);
+        SubstituteCaps(tempBufferB, tempBufferA, fontID_);
         SubstituteControlTags(tempBufferA, tempBufferB);
         LoadFirstPage(tempBufferB, width);
         ConfigureMainTextBox(2, 116, 252, 74);
@@ -2193,7 +2164,7 @@ void TextManager::ShowMessage(const char *msg, int graphicsMode, int width)
         unknown_19b2_ = 1;
         speakerVoiceType_99c_ = 0;
         cursorBlinkTimer_19ae_ = 0;
-        cursorVisibleThisFrame_19af_ = 0;
+        cursorVisibleThisFrame_19af_ = false;
         unknown_19b5_ = 0;
         unknown_19c5_ = 0;
         cursorPresent_19ca_ = true;
@@ -2348,7 +2319,7 @@ void BlitGlyphTo4BitPixelBuffer(int x, int y, const VarWidthGlyph* glyph, unsign
     }
 }
 
-int TextManager::LoadNewGlyph(unsigned char glyphIndex, const VarWidthGlyph *glyph, unsigned char fontIndex)
+int TextManager::LoadNewGlyph(unsigned char glyphIndex, const VarWidthGlyph* glyph, unsigned char fontIndex)
 {
     if (glyph == NULL)
         return 0;
@@ -2356,7 +2327,7 @@ int TextManager::LoadNewGlyph(unsigned char glyphIndex, const VarWidthGlyph *gly
     GlyphPixelBuffer* pixelBufferArray = s_stagingSpace->glyphPixelData;
     unsigned char* refcountArray = glyphRefcounts_17b8_;
     RenderGlyph* renderGlyphs = glyphs_;
-    int vramSlot = MaybeAcquireGlyphVRAM(substruct_2cc_, sizeof(substruct_2cc_));
+    int vramSlot = AcquireGlyphVRAM(substruct_2cc_, sizeof(substruct_2cc_));
     if (vramSlot < 0)
         return 0;
 
@@ -2457,7 +2428,7 @@ void TextManager::ReleaseAllGlyphs()
         textureArena_1e28_->Reset();
 }
 
-unsigned short TextManager::AcquireText16Bit(const char *text, unsigned short *outWords, unsigned char fontIndex)
+unsigned short TextManager::AllocateTextGlyphs(const char* text, unsigned short* outWords, unsigned char fontID)
 {
     if (text == NULL || outWords == NULL)
         return 0;
@@ -2492,14 +2463,14 @@ unsigned short TextManager::AcquireText16Bit(const char *text, unsigned short *o
         }
         else
         {
-            VarWidthGlyph* glyph = GetNextFontGlyph(transformedText + srcIndex, fontIndex);
-            int glyphIndex = GetNextFontGlyphIndex(transformedText + srcIndex, fontIndex);
+            VarWidthGlyph* glyph = GetNextFontGlyph(transformedText + srcIndex, fontID);
+            int glyphIndex = GetNextFontGlyphIndex(transformedText + srcIndex, fontID);
             if (glyph != NULL && glyphIndex >= 0)
             {
                 int resourceIndex = GetGlyphIndex(glyph);
                 if (resourceIndex == -1)
                 {
-                    outWords[dstIndex] = LoadNewGlyph(glyphIndex, glyph, fontIndex);
+                    outWords[dstIndex] = LoadNewGlyph(glyphIndex, glyph, fontID);
                     numGlyphsInUse_9b4_++;
                     numGlyphsInUse_9b4_ &= 0x7f;
                 }
@@ -2526,7 +2497,7 @@ unsigned short TextManager::AcquireText16Bit(const char *text, unsigned short *o
     return counter;
 }
 
-void TextManager::DrawPreprocessedText(const unsigned short* words, int x, int y, unsigned short color,
+void TextManager::DrawAllocatedText(const unsigned short* words, int x, int y, unsigned short color,
     int, int, bool use2D, unsigned char fontIndex, int lineSpacing)
 {
     if (words == NULL || !unknown_19b0_ || words[0] == 0xffff)
@@ -2601,7 +2572,7 @@ void TextManager::DrawPreprocessedText(const unsigned short* words, int x, int y
     GXFIFO_MATRIX_POP = 1;
 }
 
-int TextManager::MeasureText16Bit(const unsigned short *wordList, int numWords, unsigned char fontIndex)
+int TextManager::MeasureAllocatedText(const unsigned short* wordList, int numWords, unsigned char fontIndex)
 {
     if (wordList == NULL)
         return 0;
@@ -2652,7 +2623,7 @@ int TextManager::MeasureText16Bit(const unsigned short *wordList, int numWords, 
     return currentLength;
 }
 
-void TextManager::ReleaseText16Bit(unsigned short *wordList, int len)
+void TextManager::FreeTextGlyphs(unsigned short* wordList, int len)
 {
     if (wordList == NULL || len < 0)
         return;
@@ -2760,7 +2731,7 @@ void TextManager::StoreCustomString(int index, const char *str)
     customStrings_4ac_[index][sizeof(customStrings_4ac_[index]) - 1] = '\0';
 }
 
-void TextManager::StoreValue(int index, int value)
+void TextManager::StoreCustomValue(int index, int value)
 {
     if (index >= 0 && index < 16)
         valueLookup_8b0_[index] = value;
@@ -2793,7 +2764,7 @@ void TextManager::ProcessMarkup(int unused, const char* input, char* output,
     CalculateNewlines(false, scratch, output, boxWidth, margin, false, fontIndex);
 }
 
-void TextManager::SetObjUI(OBJTextUI* ui)
+void TextManager::SetObjRenderer(OBJTextUI* ui)
 {
     objUI_38_ = ui;
 }

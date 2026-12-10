@@ -1254,7 +1254,7 @@ void BGTextUIControl::PrepareMenu(const char* markup, short border)
 
         if (fontHeight != 6 || prevFontHeight == 12)
         {
-            const void* bitmap = GetJPNCharacterBitmap(fontHeight, sjisBuffer);
+            const void* bitmap = GetMonospaceGlyphBitmap(fontHeight, sjisBuffer);
             if (bitmap != NULL)
             {
                 if (fontHeight == 6)
@@ -1297,13 +1297,13 @@ void BGTextUIControl::PrepareMenu(const char* markup, short border)
         short arrowY = frameMarginT + elementYValues_[upAIndex] - (upAShift + 5);
         if (upAFaint)
         {
-            const void* bitmap = GetJPNCharacterBitmap(12, "Ñ®");
+            const void* bitmap = GetMonospaceGlyphBitmap(12, "Ñ®");
             if (bitmap != NULL)
                 BlitBitmap1Bit(bitmap, arrowX, arrowY, 12, 12, 0xd0, 0x0d);
         }
         else
         {
-            const void* bitmap = GetJPNCharacterBitmap(12, "Ñ®");
+            const void* bitmap = GetMonospaceGlyphBitmap(12, "Ñ®");
             if (bitmap != NULL)
                 BlitBitmap1Bit(bitmap, arrowX, arrowY, 12, 12, 0xf0, 0x0f);
         }
@@ -1314,13 +1314,13 @@ void BGTextUIControl::PrepareMenu(const char* markup, short border)
         short arrowY = frameMarginT + elementYValues_[upBIndex] + (fontHeight + upBShift);
         if (upBFaint)
         {
-            const void* bitmap = GetJPNCharacterBitmap(12, "Ñ®");
+            const void* bitmap = GetMonospaceGlyphBitmap(12, "Ñ®");
             if (bitmap != NULL)
                 BlitBitmap1Bit(bitmap, arrowX, arrowY, 12, 12, 0xd0, 0x0d);
         }
         else
         {
-            const void* bitmap = GetJPNCharacterBitmap(12, "Ñ®");
+            const void* bitmap = GetMonospaceGlyphBitmap(12, "Ñ®");
             if (bitmap != NULL)
                 BlitBitmap1Bit(bitmap, arrowX, arrowY, 12, 12, 0xf0, 0x0f);
         }
@@ -1331,13 +1331,13 @@ void BGTextUIControl::PrepareMenu(const char* markup, short border)
         short arrowY = frameMarginT + elementYValues_[downAIndex] - (downAShift + 5);
         if (downAFaint)
         {
-            const void* bitmap = GetJPNCharacterBitmap(12, "Ñ¶");
+            const void* bitmap = GetMonospaceGlyphBitmap(12, "Ñ¶");
             if (bitmap != NULL)
                 BlitBitmap1Bit(bitmap, arrowX, arrowY, 12, 12, 0xd0, 0x0d);
         }
         else
         {
-            const void* bitmap = GetJPNCharacterBitmap(12, "Ñ¶");
+            const void* bitmap = GetMonospaceGlyphBitmap(12, "Ñ¶");
             if (bitmap != NULL)
                 BlitBitmap1Bit(bitmap, arrowX, arrowY, 12, 12, 0xf0, 0x0f);
         }
@@ -1348,13 +1348,13 @@ void BGTextUIControl::PrepareMenu(const char* markup, short border)
         short arrowY = frameMarginT + elementYValues_[downBIndex] + (fontHeight + downBShift);
         if (downBFaint)
         {
-            const void* bitmap = GetJPNCharacterBitmap(12, "Ñ¶");
+            const void* bitmap = GetMonospaceGlyphBitmap(12, "Ñ¶");
             if (bitmap != NULL)
                 BlitBitmap1Bit(bitmap, arrowX, arrowY, 12, 12, 0xd0, 0x0d);
         }
         else
         {
-            const void* bitmap = GetJPNCharacterBitmap(12, "Ñ¶");
+            const void* bitmap = GetMonospaceGlyphBitmap(12, "Ñ¶");
             if (bitmap != NULL)
                 BlitBitmap1Bit(bitmap, arrowX, arrowY, 12, 12, 0xf0, 0x0f);
         }
@@ -1402,7 +1402,7 @@ void BGTextUIControl::BlitGlyph(const void* glyph, short x, short y, int fontSiz
 {
     if (glyph == NULL)
         return;
-    MonospaceFont* font = GetJPNFont(fontSize);
+    MonospaceFont* font = GetMonospaceFont(fontSize);
     if (font == NULL)
         return;
     unsigned int halfWidth = font->glyphWidth >> 1;
@@ -2497,7 +2497,7 @@ void BGTextUIControl::RenderText(short x, short y, const char *argText, unsigned
         
         if (currentSize != 6 || savedSize == 12)
         {
-            const void* bitmap = GetJPNCharacterBitmap(currentSize, sjisBuffer);
+            const void* bitmap = GetMonospaceGlyphBitmap(currentSize, sjisBuffer);
             if (bitmap != NULL)
             {
                 if (currentSize == 6)
@@ -2682,13 +2682,13 @@ void BGTextUIControl::DrawPageArrows()
     }
     x += 4;
     x -= offset;
-    const void* graphic = GetJPNCharacterBitmap(8, "Å©");
+    const void* graphic = GetMonospaceGlyphBitmap(8, "Å©");
     if (graphic != NULL)
         BlitBitmap1Bit(graphic, x, y, 8, 8, 0xf0, 0xf);
     short width = widthInTiles_ * 8;
     x = width - 10;
     x += offset;
-    graphic = GetJPNCharacterBitmap(8, "Å®");
+    graphic = GetMonospaceGlyphBitmap(8, "Å®");
     if (graphic != NULL)
         BlitBitmap1Bit(graphic, (short)(x - 1), y, 8, 8, 0xf0, 0xf);
 }

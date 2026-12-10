@@ -78,7 +78,7 @@ void OBJBlitter::BlitText(short x, short y,
     int fontSizeWide = fontSize;
     while (*text != 0)
     {
-        const void* glyphBitmap = GetJPNCharacterBitmap(fontSize, text);
+        const void* glyphBitmap = GetMonospaceGlyphBitmap(fontSize, text);
         if (glyphBitmap != NULL)
             BlitGlyph(glyphBitmap, x, y, fontSizeWide, colorIndex);
         unsigned char ch = *text;
@@ -157,7 +157,7 @@ void OBJBlitter::BlitGlyph(const void* argGlyphBytes, short x, short y,
     if (glyphBytes == NULL)
         return;
 
-    MonospaceFont* font = GetJPNFont(fontSize);
+    MonospaceFont* font = GetMonospaceFont(fontSize);
     if (font == NULL)
         return;
         
@@ -225,7 +225,7 @@ void OBJBlitter::BlitTile(const void *pixels, short left, short top, unsigned ch
     unsigned char tileWidth = 8;
     unsigned char tileHeight = 8;
 #elif defined(jpn)
-    MonospaceFont* font = GetJPNFont(fontSize);
+    MonospaceFont* font = GetMonospaceFont(fontSize);
     if (font == NULL)
         return;
     unsigned char tileWidth = font->glyphWidth;

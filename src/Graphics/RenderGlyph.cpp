@@ -112,7 +112,7 @@ static inline void WriteTexCoords(fix32_t x, fix32_t y)
     GXFIFO_VERTEX_TEXCOORD = (unsigned short)xFixed4 | ((unsigned short)yFixed4 << 16);
 }
 
-void RenderGlyph::Draw3D(int color, void *unknown, int alpha)
+void RenderGlyph::Draw3D(int color, const Viewport* vp, int alpha)
 {
     if (bitAllocationIndex < 0 || vramUploadPending || alpha == 0)
         return;
@@ -148,9 +148,9 @@ void RenderGlyph::Draw3D(int color, void *unknown, int alpha)
     topYTexcoord *= zero;
     float topYVertexCoord = 1.0f - zero;
 
-    if (unknown != NULL)
+    if (vp != NULL)
     {
-        int yAdjust = *(int*)((intptr_t)unknown + 4);
+        int yAdjust = vp->top;
         if (drawY < yAdjust)
             topYTexcoord += yAdjust - drawY;
         if (topYTexcoord > 16)

@@ -17,5 +17,12 @@ struct TextBox
     /* 0x14 */ fix32_t scaleY;
     /* 0x18 */ unsigned short color;
 
-    void Reset();
+    void Reset()
+    {
+        x = y = width = height = 0;
+        status = 0;
+        unknown_c = 0;
+        scaleX = scaleY = 0;
+        color = 0x7fff;
+    }
 };

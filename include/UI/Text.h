@@ -121,7 +121,9 @@ namespace StringBuilders
     int AddTenTag(char* buffer, int x, int y);
     int AddTitleTag(char* buffer, const char* text, int index);
     int AddTalkTag(char* buffer, const char* text);
+#ifdef usa
     int AddXRightTag(char* buffer, const char* text, int xright);
+#endif
     int AddText(char* buffer, const char* text);
     int AddCenteredText(char* buffer, const char* text, int containerWidth, int fontIndex);
 }
@@ -186,38 +188,37 @@ void InitializeText(SafeAllocator* alloc);
 // the tag entirely)
 char* GetTextTagEnd(char*);
 inline const char* GetTextTagEnd(const char* x) { return GetTextTagEnd(const_cast<char*>(x)); }
-int GetNextFontGlyphIndex(const char* tag, int fontType);
+int GetNextFontGlyphIndex(const char* tag, int fontID);
 // fontType = 0: s7 (small font), 1: me (regular font, size 12)
-VarWidthGlyph* GetNextFontGlyph(const char* tag, int fontType);
-VarWidthGlyph* GetFontGlyphByIndex(int glyph, int fontType);
-int GetFontGlyphKerning(int leftGlyph, int rightGlyph, int fontType);
-VarWidthFontDataFile* GetFontDataFile(int fontType);
-int GetFontSpaceSize(int fontType);
-int MeasureNumberTextWidth(int fontType, int num);
+VarWidthGlyph* GetNextFontGlyph(const char* tag, int fontID);
+VarWidthGlyph* GetFontGlyphByIndex(int glyph, int fontID);
+int GetFontGlyphKerning(int leftGlyph, int rightGlyph, int fontID);
+VarWidthFontDataFile* GetFontDataFile(int fontID);
+int GetFontSpaceSize(int fontID);
+int MeasureNumberTextWidth(int fontID, int num);
 int MeasureNumberTextWidthGivenSize(int fontSize, int num);
 
-// Converts a normal string with glyph tags into the DQ9 encoding (e.g.
-// with A = 0x12, <66> = 0x50)
-int EncodeDQ9Text(char* decoded, unsigned char* output, int fontType);
-// Converts from the DQ9 encoding (where e.g. A = 0x12) to the glyphs for
-// that font type.
-void DecodeDQ9Text(const unsigned char* encoded, char* output, int fontType);
-// loads both the s7 and me font from data/pack_lv5
-void LoadCustomFonts(SafeAllocator* alloc);
+// Converts a normal string with glyph tags into a sequence of glyph indices,
+// i.e. indices into the font files' glyph data. This encoded format is how
+// names are stored in the save file
+int ConvertAsciiToIndices(const char* decoded, unsigned char* output, int fontID);
+// See the inverse function ConvertAsciiToIndices for a description
+void ConvertIndicesToAscii(const unsigned char* encoded, char* output, int fontID);
 
 #endif
 
-// usa: func_020429d4
+MonospaceFont* GetMonospaceFont(int size);
 void* GetFontStagingSpace();
-MonospaceFont* GetJPNFont(int size);
+
 #if defined(jpn)
-int GetJPNFontGlyphIndex(int fontSize, const char* text);
+int GetNextFontGlyphIndex(int fontSize, const char* text);
 
 short GetFuriganaSpacing(const char* sjis);
+int GetTextCenteringOffset(const char* text, int availableWidth, int fontSize);
 #endif
 
 // usa: func_02042a50
-const void* GetJPNCharacterBitmap(int size, const char* sjis);
+const void* GetMonospaceGlyphBitmap(int size, const char* sjis);
 
 // sizeof == 0x1e2c == 7724.
 // jpn: sizeof == 0x1c50 == 7248.
@@ -382,7 +383,7 @@ public:
     /* usa: 0x183c, jpn: 0x170c */ fix32_t npcPriorRotation_183c_;
     /* usa: 0x1840, jpn: 0x1710 */ fix32_t turnAngle_1840_;
     /* usa: 0x1844, jpn: 0x1714 */ fix32_t npcAngleToUse_1844_;
-    /* usa: 0x1848, jpn: 0x1718 */ int unknown_1848_[4]; // viewport, probably struct
+    /* usa: 0x1848, jpn: 0x1718 */ Viewport viewport_;
     /* usa: 0x1858, jpn: 0x1728 */ int unknown_1858_;
     /* usa: 0x185c, jpn: 0x172c */ int unknown_185c_;
     /* usa: 0x1860, jpn: 0x1730 */ int mojiArg1_1860_;
@@ -497,23 +498,21 @@ public:
 
     /* usa: 0x19da, jpn: 0x1800 */ short unknown_19da_;
 #ifdef usa
-    /* usa: 0x19dc, jpn: ------ */ unsigned char fontIndex_19dc_;
+    /* usa: 0x19dc, jpn: ------ */ unsigned char fontID_;
 #endif
     /* usa: 0x19e0, jpn: 0x1804 */ BoxGraphics3D textBoxGraphics_19e0_;
     /* usa: 0x1e28, jpn: 0x1c4c */ TextureArena* textureArena_1e28_;
 
     static TextManager* GetInstance();
 
-    // usa: func_02042a90
-    int MaybeAcquireGlyphVRAM(unsigned char* bitfield, unsigned int numBytes);
-    // usa: func_02042af4
-    void MaybeReleaseGlyphVRAM(unsigned char* bitfield, int idx);
+    int AcquireGlyphVRAM(unsigned char* bitfield, unsigned int numBytes);
+    void ReleaseGlyphVRAM(unsigned char* bitfield, int idx);
 
     // usa: func_02042b10
     // sets the pointer in substruct_19e0 at offset 0x440
     void SetActiveTextBox(TextBox*);
     // usa: func_02042b1c
-    void SetMainTextBoxActive();
+    void RevertActiveTextBox();
 
     // usa: func_02042b30
     void SetTextureArena(TextureArena*);
@@ -521,7 +520,7 @@ public:
     // usa: func_02042b3c
     // configure text to display like when acquiring an item in overworld /
     // using whistle/vanish etc
-    void SetModeOverworldMessage();
+    void ConfigureForOverworldMessage();
 
     // usa: func_02042b98
     void ConfigureMainTextBox(int x, int y, int width, int height);
@@ -609,15 +608,16 @@ public:
     const char* HandleImmediateBoxTags(const char* in);
 
     // usa: func_02044c74
-    void ClearUIElement(BGTextUIControl* element);
+    void ClearBGRenderer(BGTextUIControl* element);
 
-    // usa: func_02044f3c
+    // privately called by ShowMessage() if pause mode == 3
     void AddMessage(const char* msg, int graphicsMode);
 
-    // usa: func_0204500c
-    // graphicsMode = 0 to use the 3D rendering engine, = 1 to use
-    // the 2D engine
+#if defined(usa)
     void ShowMessage(const char* msg, int graphicsMode, int width);
+#elif defined(jpn)
+    void ShowMessage(const char* msg, int graphicsMode);
+#endif
 
     // usa: func_020455f8
     void PlayVoiceSoundEffect();
@@ -639,46 +639,59 @@ public:
 
     
 #if defined(usa)
-    // usa: func_020459b8
     int LoadNewGlyph(unsigned char glyphIndex, const VarWidthGlyph* glyph, unsigned char fontIndex);
-    // usa: func_02045c00
     int GetGlyphIndex(const VarWidthGlyph* glyph);
 #elif defined(jpn)
+    // jpnGlyphIndex should be the index of 'text' within the monospace font of the
+    // specified size. Why the function asks for both instead of just computing one
+    // from the other is beyond me
     int LoadNewGlyph(const char* text, int jpnGlyphIndex, unsigned char fontSize);
     int GetGlyphIndex(const char* text, int fontSize);
 #endif
-    // usa: func_02045cac
     void ReleaseAllGlyphs();
 
     
 #if defined(usa)
-    // usa: func_02045d14
-    // converts the text into the 16-bit index encoding (written into outWords)
-    // and returns the number of words written
-    unsigned short AcquireText16Bit(const char* text, unsigned short* outWords, unsigned char fontIndex);
-    int MeasureText16Bit(const unsigned short* words, int numWords, unsigned char fontIndex);
-    // usa: func_02045f3c
+    // Japanese text has too many characters to keep a persistent RenderGlyph
+    // around for each of them, so there is a fixed buffer for 128 of them
+    // with refcounting. I guess they decided to keep it in international 
+    // versions even though it's totally superfluous here. Outputs a sequence
+    // of u16s ('words') which are either handles for glyphs (indices into the
+    // RenderGlyph allocation array) or control characters.
+    // returns the number of words written
+    unsigned short AllocateTextGlyphs(const char* text, unsigned short* outWords, unsigned char fontIndex);
+    // see AllocateTextGlyphs
+    int MeasureAllocatedText(const unsigned short* words, int numWords, unsigned char fontIndex);
+    // see AllocateTextGlyphs for a description of allocated text.
     // args 5 and 6 are unused and probably remnants from jpn version.
     // In 2D mode only white and green text is supported, and if you repeat
-    // the first character 10 times the function will return early. wtf?
-    void DrawPreprocessedText(const unsigned short* words, int x, int y, unsigned short color,
+    // the first character 10 times the function will return early. This is also
+    // probably a remnant from jpn version, but even there it makes no sense...
+    void DrawAllocatedText(const unsigned short* words, int x, int y, unsigned short color,
         int, int, bool use2D, unsigned char fontIndex, int lineSpacing);
+    // see AllocateTextGlyphs
+    void FreeTextGlyphs(unsigned short* words, int len);
 #elif defined(jpn)
-    unsigned short AcquireText16Bit(const char* text, unsigned short* outWords, unsigned char fontSize);
-    int MeasureText16Bit(int fontSize, const unsigned short* words, int numWords);
-    void DrawPreprocessedText(const unsigned short* words, int x, int y, unsigned short color,
+    // Japanese text has too many characters to keep a persistent RenderGlyph
+    // around for each of them, so there is a fixed buffer for 128 of them
+    // at a time with refcounting. Outputs a sequence
+    // of u16s ('words') which are either handles for glyphs (indices into the
+    // RenderGlyph allocation array) or control characters.
+    // returns the number of words written
+    unsigned short AllocateTextGlyphs(const char* text, unsigned short* outWords, unsigned char fontSize);
+    // see AllocateTextGlyphs
+    int MeasureAllocatedText(int fontSize, const unsigned short* words, int numWords);
+    // see AllocateTextGlyphs for a description of allocated text.
+    // arg 6 is probably 'spacingY' but it's never used.
+    // there is some silly check where the function returns instantly if the first
+    // five words are all zero, i.e. the first allocated glyph (which in jpn is
+    // always the digit 0). I guess this stops you from drawing 00000? I don't know
+    // where this would come up. Maybe in the bank?
+    void DrawAllocatedText(const unsigned short* words, int x, int y, unsigned short color,
         int spacingX, int, bool use2D);
+    void FreeTextGlyphs(int fontSize, unsigned short* words, int len);
 #endif
-
-   
     
-#if defined(usa)
-    // usa: func_020462d0
-    void ReleaseText16Bit(unsigned short* words, int len);
-#else
-    // jpn: func_020471d0
-    void ReleaseText16Bit(int fontSize, unsigned short* words, int len);
-#endif
     // usa: func_02046380
     void ClearCachedData();
 
@@ -700,7 +713,7 @@ public:
     // usa: func_02046574
     void StoreCustomString(int index, const char* str);
     // usa: func_020465c0
-    void StoreValue(int index, int value);
+    void StoreCustomValue(int index, int value);
     // usa: func_020465d8
     void SetValueAlignment(int index, int alignment);
     // usa: func_020465f0
@@ -714,7 +727,9 @@ public:
     int GetNumberLength(int n);
 #endif
     // usa: func_020466c8
-    void SetObjUI(OBJTextUI* ui);
+    void SetObjRenderer(OBJTextUI* ui);
+
+///////////////////////// Text2.cpp ////////////////////////////////
 
     // usa: func_020654b8
     void RenderGlyph2D(BGTextUIControl* renderer, RenderGlyph* glyph, short x, short y, unsigned char colorIndex);
@@ -993,7 +1008,7 @@ void CapitalizeFirstGlyph(const char* input, char* output, int fontIndex);
 void BlitGlyphTo4BitPixelBuffer(int x, int y, const VarWidthGlyph* glyph, unsigned char* dstBuffer,
     int bufferW, int bufferH, unsigned char color, unsigned char fontIndex);
 #elif defined(jpn)
-void Blit1BitBitmapTo4BitPixelBuffer(short x, short y, unsigned char color,
+void BlitGlyphTo4BitPixelBuffer(short x, short y, unsigned char color,
     const void* argsrc, short srcWidth, short srcHeight,
     void* argdst, short dstWidth, short dstHeight);
 #endif

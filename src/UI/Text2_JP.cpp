@@ -179,10 +179,10 @@ void RenderGlyph2DToBuffer(void* buffer, short bufWidth, short bufHeight,
     str[0] = glyph->characterBytes[0];
     str[1] = glyph->characterBytes[1];
 
-    const void* sourceBitmap = GetJPNCharacterBitmap(glyph->fontSize, str);
+    const void* sourceBitmap = GetMonospaceGlyphBitmap(glyph->fontSize, str);
     if (sourceBitmap == NULL)
         return;
-    MonospaceFont* font = GetJPNFont(glyph->fontSize);
+    MonospaceFont* font = GetMonospaceFont(glyph->fontSize);
     if (font == NULL)
         return;
     unsigned char sourceWidth = font->glyphWidth;
@@ -195,26 +195,26 @@ void RenderGlyph2DToBuffer(void* buffer, short bufWidth, short bufHeight,
         {
             // x: 0, 1, 1, 2
             // y: 1, 0, 2, 1
-            Blit1BitBitmapTo4BitPixelBuffer(x + s_xOffsets2[i], y + s_yOffsets2[i],
+            BlitGlyphTo4BitPixelBuffer(x + s_xOffsets2[i], y + s_yOffsets2[i],
                 colorIndex, sourceBitmap, sourceWidth, sourceHeight,
                 buffer, bufWidth, bufHeight);
         }
-        Blit1BitBitmapTo4BitPixelBuffer(x + 1, y + 1,
+        BlitGlyphTo4BitPixelBuffer(x + 1, y + 1,
             colorIndex, sourceBitmap, sourceWidth, sourceHeight,
             buffer, bufWidth, bufHeight);
     }
     else if (effects & 2)
     {
-        Blit1BitBitmapTo4BitPixelBuffer(x + 1, y + 1,
+        BlitGlyphTo4BitPixelBuffer(x + 1, y + 1,
             1, sourceBitmap, sourceWidth, sourceHeight,
             buffer, bufWidth, bufHeight);
-        Blit1BitBitmapTo4BitPixelBuffer(x, y,
+        BlitGlyphTo4BitPixelBuffer(x, y,
             colorIndex, sourceBitmap, sourceWidth, sourceHeight,
             buffer, bufWidth, bufHeight);
     }
     else
     {
-        Blit1BitBitmapTo4BitPixelBuffer(x, y,
+        BlitGlyphTo4BitPixelBuffer(x, y,
             colorIndex, sourceBitmap, sourceWidth, sourceHeight,
             buffer, bufWidth, bufHeight);
     }
@@ -1140,9 +1140,9 @@ void TextManager::InternalDraw(bool use2D)
         return;
 
     DrawNPCOverheadIcon();
-    int* pViewport = NULL;
+    Viewport* pViewport = NULL;
     if (unknown_19b9_ == 1)
-        pViewport = unknown_1848_;
+        pViewport = &viewport_;
     
     if (unknown_54_ == NULL | unknown_58_ == NULL)
         return;
@@ -1689,7 +1689,7 @@ void TextManager::InternalProcessPendingMessage()
         }
         if (unknown_jp_17f2_)
             fontSize = 6;
-        int glyphIdx = GetJPNFontGlyphIndex(fontSize, sjisBuffer);
+        int glyphIdx = GetNextFontGlyphIndex(fontSize, sjisBuffer);
         if (glyphIdx >= 0)
         {
             int glyphAllocIdx = GetGlyphIndex(sjisBuffer, fontSize);

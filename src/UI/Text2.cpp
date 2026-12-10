@@ -189,18 +189,18 @@ void TextManager::RenderGlyph2D(BGTextUIControl *renderer, RenderGlyph *glyph, s
         for (unsigned char i = 0; i < 4; i++)
         {
             renderer->RenderText(x + s_xOffsets1[i], y + s_yOffsets1[i], str,
-                10, 1, &outX, &outY, fontIndex_19dc_);
+                10, 1, &outX, &outY, fontID_);
         }
-        renderer->RenderText(x + 1, y + 1, str, 10, colorIndex, &outX, &outY, fontIndex_19dc_);
+        renderer->RenderText(x + 1, y + 1, str, 10, colorIndex, &outX, &outY, fontID_);
     } else if (effects & 2)
     {
         int shadowX = x + 1, shadowY = y + 1;
         int mainX = x, mainY = y;
-        renderer->RenderText(shadowX, shadowY, str, 10, 1, &outX, &outY, fontIndex_19dc_);
-        renderer->RenderText(mainX, mainY, str, 10, colorIndex, &outX, &outY, fontIndex_19dc_);
+        renderer->RenderText(shadowX, shadowY, str, 10, 1, &outX, &outY, fontID_);
+        renderer->RenderText(mainX, mainY, str, 10, colorIndex, &outX, &outY, fontID_);
     } else
     {
-        renderer->RenderText(x, y, str, 10, colorIndex, &outX, &outY, fontIndex_19dc_);
+        renderer->RenderText(x, y, str, 10, colorIndex, &outX, &outY, fontID_);
     }
 }
 
@@ -911,7 +911,7 @@ void TextManager::DrawSpeakerName(bool noOffsets)
         short widthRounding = 8 - (speakerNameWidth_1944_ & 7);
         x += (widthRounding + 18) >> 1;
         y += 5;
-        unsigned char fontWidth = GetFontSpaceSize(fontIndex_19dc_);
+        unsigned char fontWidth = GetFontSpaceSize(fontID_);
         for (i = 0; i < count; i++) {
             unsigned short code = indices[i];
             if ((code & 0xff00) == 0xff00)
@@ -977,9 +977,9 @@ void TextManager::InternalDraw(bool use2D)
         return;
 
     DrawNPCOverheadIcon();
-    int* pViewport = NULL;
+    Viewport* pViewport = NULL;
     if (unknown_19b9_ == 1)
-        pViewport = unknown_1848_;
+        pViewport = &viewport_;
     
     if (unknown_54_ == NULL || unknown_58_ == NULL)
         return;
@@ -1042,7 +1042,7 @@ void TextManager::InternalDraw(bool use2D)
     if (wordIndex < messageStart)
         wordIndex = messageStart;
 
-    unsigned char spaceSize = GetFontSpaceSize(fontIndex_19dc_);
+    unsigned char spaceSize = GetFontSpaceSize(fontID_);
     offsetY = lineCenteringY[0] - unknown_1868_;
     offsetX = lineCenteringX[0];
 
@@ -1071,7 +1071,7 @@ void TextManager::InternalDraw(bool use2D)
 
         rglyph = &glyphs_[nextWord];
         thisGlyphIndex = rglyph->indexInFontFile;
-        offsetX += GetFontGlyphKerning(lastGlyphIndex, thisGlyphIndex, fontIndex_19dc_);
+        offsetX += GetFontGlyphKerning(lastGlyphIndex, thisGlyphIndex, fontID_);
         lastGlyphIndex = thisGlyphIndex;
 
         if (use2D)
@@ -1088,7 +1088,7 @@ void TextManager::InternalDraw(bool use2D)
                 {
                     unsigned char i; // cursed
                     unsigned int vramOffset = textureArena_1e28_->GetImageVRAMOffset();
-                    unsigned char fontIndex = fontIndex_19dc_;
+                    unsigned char fontIndex = fontID_;
                     const VarWidthGlyph* glyph = rglyph->baseGlyph;
                     if (glyph != NULL)
                     {
@@ -1129,7 +1129,7 @@ void TextManager::InternalDraw(bool use2D)
         else if (objUI_38_ != NULL)
         {
             const char* tag = rglyph->GetGlyphTag();
-            objUI_38_->DrawText(0, offsetX, offsetY - 116, tag, 15, fontIndex_19dc_);
+            objUI_38_->DrawText(0, offsetX, offsetY - 116, tag, 15, fontID_);
         }
         else
         {
@@ -1422,15 +1422,15 @@ void TextManager::InternalProcessPendingMessage()
             }
         }
 
-        VarWidthGlyph* glyph = GetNextFontGlyph(srcCursor, fontIndex_19dc_);
-        int glyphIdx = GetNextFontGlyphIndex(srcCursor, fontIndex_19dc_);
+        VarWidthGlyph* glyph = GetNextFontGlyph(srcCursor, fontID_);
+        int glyphIdx = GetNextFontGlyphIndex(srcCursor, fontID_);
         if (glyph != NULL && glyphIdx >= 0)
         {
             int glyphAllocIdx = GetGlyphIndex(glyph);
             unknown_7c_ += glyph->tagLength;
             if (glyphAllocIdx < 0)
             {
-                unsigned short newAllocIdx = LoadNewGlyph(glyphIdx, glyph, fontIndex_19dc_);
+                unsigned short newAllocIdx = LoadNewGlyph(glyphIdx, glyph, fontID_);
                 if (speakerDifference_19c2_ == 0)
                     indexBuffer_1882_[unknown_1942_] = newAllocIdx;
                 *dstCursor = newAllocIdx;
@@ -1495,10 +1495,10 @@ void TextManager::ProcessTextContinuation(const char* message)
     char* bufferA = pageScratchBuffer_60_;
     char* bufferB = scratchBuffer_64_;
     SubstituteValueTags(message, bufferA);
-    SubstituteUnsupportedCharacters(bufferA, bufferB, fontIndex_19dc_);
-    SubstituteConditionals(bufferB, bufferA, fontIndex_19dc_);
-    SubstituteNamesAndArticles(bufferA, bufferB, fontIndex_19dc_);
-    SubstituteCaps(bufferB, bufferA, fontIndex_19dc_);
+    SubstituteUnsupportedCharacters(bufferA, bufferB, fontID_);
+    SubstituteConditionals(bufferB, bufferA, fontID_);
+    SubstituteNamesAndArticles(bufferA, bufferB, fontID_);
+    SubstituteCaps(bufferB, bufferA, fontID_);
     SubstituteControlTags(bufferA, bufferB);
     LoadFirstPage(bufferB, 227);
     pauseType_9a0_ = 5;
@@ -3911,7 +3911,7 @@ void TextManager::CopyPage()
         {
             foundNormalGlyph = true;
             int copyLength = 1;
-            VarWidthGlyph* glyph = GetNextFontGlyph(source, fontIndex_19dc_);
+            VarWidthGlyph* glyph = GetNextFontGlyph(source, fontID_);
             if (glyph != NULL)
                 copyLength = glyph->tagLength;
             memcpy(dest, source, copyLength);
@@ -3980,7 +3980,7 @@ char* TextManager::FindControlCharacter(unsigned short control, char* input) con
         }
 
         int glyphMarkupLength = 1;
-        const VarWidthGlyph* glyph = GetNextFontGlyph(input, fontIndex_19dc_);
+        const VarWidthGlyph* glyph = GetNextFontGlyph(input, fontID_);
         if (glyph != NULL)
             glyphMarkupLength = glyph->tagLength;
         
@@ -4015,7 +4015,7 @@ void TextManager::ComputeSpeaker()
     char* noSpeakerStart = strstr(textPtr, "*:");
     char* altNoSpeakerStart = strstr(textPtr, "*<:>");
 
-    unsigned char spaceSize = GetFontSpaceSize(fontIndex_19dc_);
+    unsigned char spaceSize = GetFontSpaceSize(fontID_);
     if (speakerStart != NULL)
     {
         while (true)
@@ -4043,7 +4043,7 @@ void TextManager::ComputeSpeaker()
             {
                 if (*speakerPtr == 0)
                     break;
-                VarWidthGlyph* glyph = GetNextFontGlyph(speakerPtr, fontIndex_19dc_);
+                VarWidthGlyph* glyph = GetNextFontGlyph(speakerPtr, fontID_);
                 if (glyph != NULL)
                 {
                     unknown_1942_++;
@@ -4202,7 +4202,7 @@ int TextManager::MeasureLine(const char* text) const
 {
     if (text == NULL)
         return 0;
-    unsigned char defaultSpacing = GetFontSpaceSize(fontIndex_19dc_);
+    unsigned char defaultSpacing = GetFontSpaceSize(fontID_);
     int currentGlyphIndex = 0xff;
     
     unsigned char lastGlyphIndex = currentGlyphIndex;
@@ -4221,7 +4221,7 @@ int TextManager::MeasureLine(const char* text) const
             {
             case ControlWord_Unknown_ff19:
                 lastGlyphIndex = 0xff;
-                totalWidth += GetFontGlyphKerning(lastGlyphIndex, currentGlyphIndex, fontIndex_19dc_);
+                totalWidth += GetFontGlyphKerning(lastGlyphIndex, currentGlyphIndex, fontID_);
                 break;
             case ControlWord_X:
                 lastGlyphIndex = 0xff;
@@ -4241,11 +4241,11 @@ int TextManager::MeasureLine(const char* text) const
         {
             tagLength = 1;
             int glyphWidth = defaultSpacing;
-            VarWidthGlyph* glyph = GetNextFontGlyph(text, fontIndex_19dc_);
+            VarWidthGlyph* glyph = GetNextFontGlyph(text, fontID_);
             if (glyph != NULL)
             {
-                currentGlyphIndex = (unsigned char)GetNextFontGlyphIndex(text, fontIndex_19dc_);
-                totalWidth += GetFontGlyphKerning(lastGlyphIndex, currentGlyphIndex, fontIndex_19dc_);
+                currentGlyphIndex = (unsigned char)GetNextFontGlyphIndex(text, fontID_);
+                totalWidth += GetFontGlyphKerning(lastGlyphIndex, currentGlyphIndex, fontID_);
                 lastGlyphIndex = currentGlyphIndex;
                 currentGlyphIndex = 0xff;
                 tagLength = glyph->tagLength;
@@ -4291,7 +4291,7 @@ void TextManager::InternalGetLineCenteringOffsets(int* outXs, int* outYs) const
         else
         {
             int tagLength = 1;
-            VarWidthGlyph* glyph = GetNextFontGlyph(textPtr, fontIndex_19dc_);
+            VarWidthGlyph* glyph = GetNextFontGlyph(textPtr, fontID_);
             if (glyph != NULL)
                 tagLength = glyph->tagLength;
             textPtr += tagLength;
@@ -4351,7 +4351,7 @@ void TextManager::CenterTextVertical()
         else
         {
             int cursorAdvance = 1;
-            VarWidthGlyph* glyph = GetNextFontGlyph(textCursor, fontIndex_19dc_);
+            VarWidthGlyph* glyph = GetNextFontGlyph(textCursor, fontID_);
             if (glyph != NULL)
                 cursorAdvance = glyph->tagLength;
             textCursor += cursorAdvance;

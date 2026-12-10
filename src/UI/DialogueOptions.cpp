@@ -54,10 +54,10 @@ void DialogueOptionManager::Destroy()
         TextManager* mgr = TextManager::GetInstance();
 #if defined(usa)
         for (int i = 0; i < numOptions_; i++)
-            mgr->ReleaseText16Bit(textWords_ + optionTextOffsets_[i], 0x100);
+            mgr->FreeTextGlyphs(textWords_ + optionTextOffsets_[i], 0x100);
 #elif defined(jpn)
         for (int i = 0; i < numOptions_; i++)
-            mgr->ReleaseText16Bit(12, textWords_ + optionTextOffsets_[i], 0x100);
+            mgr->FreeTextGlyphs(12, textWords_ + optionTextOffsets_[i], 0x100);
 #endif
     }
 
@@ -76,7 +76,7 @@ void DialogueOptionManager::Update(int numTicks)
     TextManager* mgr = TextManager::GetInstance();
     mgr->SetActiveTextBox(&textBox_);
     mgr->textBoxGraphics_19e0_.Update(numTicks);
-    mgr->SetMainTextBoxActive();
+    mgr->RevertActiveTextBox();
     if (IsActive())
         gridMenu_.Update(numTicks);
 }
@@ -98,7 +98,7 @@ void DialogueOptionManager::Draw(bool use2D)
         textBox_.color = defaultColor;
         mgr->SetActiveTextBox(&textBox_);
         mgr->textBoxGraphics_19e0_.Draw(true, 1);
-        mgr->SetMainTextBoxActive();
+        mgr->RevertActiveTextBox();
     }
 
     if (!IsActive())
@@ -119,10 +119,10 @@ void DialogueOptionManager::Draw(bool use2D)
             textColor = 0xf0a; // green
         
 #if defined(usa)
-        mgr->DrawPreprocessedText(textWords_ + optionTextOffsets_[i],
+        mgr->DrawAllocatedText(textWords_ + optionTextOffsets_[i],
             drawX, drawY, textColor, 12, 20, use2D, 1, 17);
 #elif defined(jpn)
-        mgr->DrawPreprocessedText(textWords_ + optionTextOffsets_[i],
+        mgr->DrawAllocatedText(textWords_ + optionTextOffsets_[i],
             drawX, drawY, textColor, 12, 20, use2D);
 #endif
         drawY += vSpacing_;
@@ -171,11 +171,11 @@ void DialogueOptionManager::AddOption(const char* text)
     TextManager* mgr = TextManager::GetInstance();
     optionTextOffsets_[numOptions_] = totalNumWords_;
 #if defined(usa)
-    totalNumWords_ += mgr->AcquireText16Bit(text, &textWords_[totalNumWords_], 1);
-    int width = mgr->MeasureText16Bit(&textWords_[optionTextOffsets_[numOptions_]], 256, 1);
+    totalNumWords_ += mgr->AllocateTextGlyphs(text, &textWords_[totalNumWords_], 1);
+    int width = mgr->MeasureAllocatedText(&textWords_[optionTextOffsets_[numOptions_]], 256, 1);
 #elif defined(jpn)
-    totalNumWords_ += mgr->AcquireText16Bit(text, &textWords_[totalNumWords_], 12);
-    int width = mgr->MeasureText16Bit(12, &textWords_[optionTextOffsets_[numOptions_]], 256);
+    totalNumWords_ += mgr->AllocateTextGlyphs(text, &textWords_[totalNumWords_], 12);
+    int width = mgr->MeasureAllocatedText(12, &textWords_[optionTextOffsets_[numOptions_]], 256);
 #endif
 
     if (textWidth_ < width)
@@ -233,7 +233,7 @@ void DialogueOptionManager::Show()
     mgr->SetActiveTextBox(&textBox_);
     if (!mgr->textBoxGraphics_19e0_.IsBoxActive())
         mgr->textBoxGraphics_19e0_.BeginDisplay();
-    mgr->SetMainTextBoxActive();
+    mgr->RevertActiveTextBox();
 }
 
 void DialogueOptionManager::ShowInstant()
@@ -245,7 +245,7 @@ void DialogueOptionManager::ShowInstant()
         mgr->textBoxGraphics_19e0_.activeBox_->status = 2;
         mgr->textBoxGraphics_19e0_.activeBox_->scaleY = 1 << 12;
     }
-    mgr->SetMainTextBoxActive();
+    mgr->RevertActiveTextBox();
 }
 
 bool DialogueOptionManager::IsActive()
@@ -253,7 +253,7 @@ bool DialogueOptionManager::IsActive()
     TextManager* mgr = TextManager::GetInstance();
     mgr->SetActiveTextBox(&textBox_);
     bool isActive = mgr->textBoxGraphics_19e0_.IsBoxActive();
-    mgr->SetMainTextBoxActive();
+    mgr->RevertActiveTextBox();
     return isActive;
 }
 
@@ -262,7 +262,7 @@ bool DialogueOptionManager::Unused_IsHidden()
     TextManager* mgr = TextManager::GetInstance();
     mgr->SetActiveTextBox(&textBox_);
     bool hidden = mgr->textBoxGraphics_19e0_.IsBoxHidden();
-    mgr->SetMainTextBoxActive();
+    mgr->RevertActiveTextBox();
     return hidden;
 }
 
@@ -272,7 +272,7 @@ void DialogueOptionManager::Hide()
     mgr->SetActiveTextBox(&textBox_);
     if (!mgr->textBoxGraphics_19e0_.IsBoxHidden())
         mgr->textBoxGraphics_19e0_.EndDisplay();
-    mgr->SetMainTextBoxActive();
+    mgr->RevertActiveTextBox();
 }
 
 void DialogueOptionManager::HideInstant()
@@ -280,7 +280,7 @@ void DialogueOptionManager::HideInstant()
     TextManager* mgr = TextManager::GetInstance();
     mgr->SetActiveTextBox(&textBox_);
     mgr->textBoxGraphics_19e0_.ResetBoxStatus();
-    mgr->SetMainTextBoxActive();
+    mgr->RevertActiveTextBox();
 }
 
 int DialogueOptionManager::GetTouchInputSelection() const

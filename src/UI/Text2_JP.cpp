@@ -226,7 +226,7 @@ void TextManager::RenderGlyph2D(BGTextUIControl *renderer, RenderGlyph *glyph, s
     str[0] = glyph->characterBytes[0];
     str[1] = glyph->characterBytes[1];
 
-    short y = preShiftY - (short)(mainUIElement_34_->topTile_ * 8);
+    short y = preShiftY - (short)(bgRenderer_->topTile_ * 8);
     unsigned char i;
     unsigned char fontSize = glyph->fontSize;
     unsigned char effects = TextManager::GetInstance()->effects_195b_;
@@ -257,26 +257,26 @@ void TextManager::RenderGlyph2D(BGTextUIControl *renderer, RenderGlyph *glyph, s
 
 unsigned short TextManager::GetNextWord() const
 {
-    return glyphIndexList_4c_[unknown_78_];
+    return messageGlyphHandles_[unknown_78_];
 }
 
 bool TextManager::UpdateNPCTurn(unsigned int)
 {
-    if (!npcTurnInProgress_19b6_)
+    if (!isNPCTurning_)
         return false;
 
-    void* npc = func_0203e1e0(func_0203d484(), npcID_1838_);
+    void* npc = func_0203e1e0(func_0203d484(), npcID_);
     if (npc == NULL)
         return false;
 
     bool stillInProgress = true;
 
-    func_02040fec(npc, npcAngleToUse_1844_);
+    func_02040fec(npc, currentNPCRotation_);
     fix32_t targetAngle = func_02040edc(npc);
     fix32_t currentAngle = func_02040f1c(npc);
     if (targetAngle == currentAngle)
     {
-        npcTurnInProgress_19b6_ = false;
+        isNPCTurning_ = false;
         stillInProgress = false;
     }
     return stillInProgress;
@@ -284,7 +284,7 @@ bool TextManager::UpdateNPCTurn(unsigned int)
 
 bool TextManager::UpdateNPCReaction(unsigned int numTicks)
 {
-    void* npc = func_0203e1e0(func_0203d484(), npcID_1838_);
+    void* npc = func_0203e1e0(func_0203d484(), npcID_);
     if (npc == NULL)
         return false;
 
@@ -375,7 +375,7 @@ void TextManager::UpdateBoxShake(unsigned int numTicks)
 
 void TextManager::AdvanceAutoTimer(unsigned int ticks)
 {
-    if (unknown_19d0_ != 0 || pauseType_9a0_ != 4)
+    if (autoTimerPaused_ != 0 || pauseType_9a0_ != 4)
         return;
 
     voiceSoundEffectTimer_912_ = 0;
@@ -389,8 +389,8 @@ void TextManager::AdvanceAutoTimer(unsigned int ticks)
     autoRemainingTime_195f_ = 0;
     cursorBlinkTimer_19ae_ = 0;
     cursorVisibleThisFrame_19af_ = 0;
-    unknown_19cd_ = 1;
-    unknown_40_ = 0;
+    bgVRAMClearNeeded_ = true;
+    firstGlyphToDraw_ = 0;
     unknown_44_ = 0;
 
     ReleaseMainMessageGlyphs();
@@ -415,10 +415,10 @@ void TextManager::InternalUpdate(unsigned int argNumTicks)
     if (unknown_998_ == 0)
         return;
 
-    if (unknown_19d1_ != 0)
+    if (isClosing_ != 0)
     {
-        unknown_1958_ -= numTicks;
-        if (unknown_1958_ < 0)
+        closeTimer_ -= numTicks;
+        if (closeTimer_ < 0)
         {
             ReleaseMainMessageGlyphs();
             Cleanup();
@@ -442,14 +442,14 @@ void TextManager::InternalUpdate(unsigned int argNumTicks)
     if (unknown_19ce_)
         unknown_44_ = unknown_78_;
     
-    if (unknown_19b4_)
+    if (isVerticalScrollInProgress_)
     {
-        unknown_1868_ += numTicks;
-        if (unknown_1868_ >= mojiArg2_1864_)
+        verticalScrollAmount_ += numTicks;
+        if (verticalScrollAmount_ >= textVSpacing_)
         {
-            unknown_1868_ = 0;
+            verticalScrollAmount_ = 0;
             AdvanceLine();
-            unknown_19b4_ = 0;
+            isVerticalScrollInProgress_ = false;
             pauseType_9a0_ = 5;
             unknown_19b5_ = 0;
         }
@@ -483,8 +483,8 @@ void TextManager::InternalUpdate(unsigned int argNumTicks)
         UpdateCursorBlink();
         if (TryAdvanceMessage())
         {
-            unknown_19d1_ = true;
-            unknown_1958_ = 5;
+            isClosing_ = true;
+            closeTimer_ = 5;
             return;
         }
 
@@ -499,7 +499,7 @@ void TextManager::InternalUpdate(unsigned int argNumTicks)
         }
     }
 
-    if (unknown_1946_ < 0 && unknown_19c8_ == 0)
+    if (messageStartOffset_ < 0 && unknown_19c8_ == 0)
     {
         voiceSoundEffectTimer_912_ = 0;
         StopVoiceSoundEffect();
@@ -527,7 +527,7 @@ void TextManager::InternalUpdate(unsigned int argNumTicks)
     {
         if (glyphIndexListLength_6c_ <= unknown_78_)
             return;
-        unsigned short glyph = glyphIndexList_4c_[unknown_78_];
+        unsigned short glyph = messageGlyphHandles_[unknown_78_];
         if (IsWordControl(glyph))
         {
             int numExtraWords = GetControlWordNumExtraWords(glyph);
@@ -609,7 +609,7 @@ void TextManager::InternalUpdate(unsigned int argNumTicks)
                 recoveryData.unknown_5 = false;
                 recoveryData.unknown_0 = recoveryParam_19c6_ == 0;
                 recoveryData.unknown_1 = recoveryParam_19c7_ == 0;
-                recoveryData.recoveryAmount = recoveryAmount_187e_;
+                recoveryData.recoveryAmount = recoveryAmount_;
                 recoveryData.unknown_4 = true;
                 func_ov017_0218e390(GetGameResources(), &recoveryData);
                 unknown_78_++;
@@ -658,16 +658,16 @@ void TextManager::InternalUpdate(unsigned int argNumTicks)
             }
             else if (glyph == ControlWord_Time)
             {
-                if (unknown_19d0_ != 0)
+                if (autoTimerPaused_ != 0)
                     return;
                 StopVoiceSoundEffect();
-                waitTimeLengths_186c_[unknown_19ac_]--;
-                if (waitTimeLengths_186c_[unknown_19ac_] <= 0)
+                waitDurationQueue_[waitDurationQueueConsumptionIndex_]--;
+                if (waitDurationQueue_[waitDurationQueueConsumptionIndex_] <= 0)
                 {
-                    waitTimeLengths_186c_[unknown_19ac_] = 0;
+                    waitDurationQueue_[waitDurationQueueConsumptionIndex_] = 0;
                     unknown_78_++;
-                    unknown_19ac_++;
-                    unknown_19ac_ &= 3;
+                    waitDurationQueueConsumptionIndex_++;
+                    waitDurationQueueConsumptionIndex_ &= 3;
                     voiceSoundEffectTimer_912_ = 0;
                 }
                 return;
@@ -681,16 +681,16 @@ void TextManager::InternalUpdate(unsigned int argNumTicks)
             else if (glyph == ControlWord_PadT)
             {
                 StopVoiceSoundEffect();
-                waitTimeLengths_186c_[unknown_19ac_]--;
-                if (waitTimeLengths_186c_[unknown_19ac_] > 0)
+                waitDurationQueue_[waitDurationQueueConsumptionIndex_]--;
+                if (waitDurationQueue_[waitDurationQueueConsumptionIndex_] > 0)
                 {
                     if (g_keyManager.TestKeysPressed(0xfe3) == 0 && !g_touchInput.pressed_)
                         return;
                 }
-                waitTimeLengths_186c_[unknown_19ac_] = 0;
+                waitDurationQueue_[waitDurationQueueConsumptionIndex_] = 0;
                 unknown_78_++;
-                unknown_19ac_++;
-                unknown_19ac_ &= 3;
+                waitDurationQueueConsumptionIndex_++;
+                waitDurationQueueConsumptionIndex_ &= 3;
                 voiceSoundEffectTimer_912_ = 0;
                 return;
             }
@@ -704,33 +704,33 @@ void TextManager::InternalUpdate(unsigned int argNumTicks)
             else if (glyph == ControlWord_WinOn)
             {
                 showWindow_19b1_ = true;
-                unknown_19cd_ = true;
+                bgVRAMClearNeeded_ = true;
             }
             else if (glyph == ControlWord_WinOff)
             {
                 showWindow_19b1_ = false;
-                unknown_19cd_ = true;
+                bgVRAMClearNeeded_ = true;
             }
             else if (glyph == ControlWord_CenOn)
             {
-                cenTag_19b8_ = true;
+                isCentered_ = true;
             }
             else if (glyph == ControlWord_CenOff)
             {
-                cenTag_19b8_ = false;
+                isCentered_ = false;
             }
             else if (glyph == ControlWord_Turn)
             {
-                npcAngleToUse_1844_ = turnAngle_1840_;
-                npcTurnInProgress_19b6_ = true;
+                currentNPCRotation_ = customNPCRotation_;
+                isNPCTurning_ = true;
                 unknown_78_++;
                 StopVoiceSoundEffect();
                 return;
             }
             else if (glyph == ControlWord_RTurn)
             {
-                npcAngleToUse_1844_ = npcPriorRotation_183c_;
-                npcTurnInProgress_19b6_ = true;
+                currentNPCRotation_ = prevNPCRotation_;
+                isNPCTurning_ = true;
                 unknown_78_++;
                 StopVoiceSoundEffect();
                 return;
@@ -738,15 +738,15 @@ void TextManager::InternalUpdate(unsigned int argNumTicks)
             else if (glyph == ControlWord_TurnP)
             {
                 PartyMember* leader = GameState::GetInstance()->GetPartyLeader();
-                void* npc = func_0203e1e0(func_0203d484(), npcID_1838_);
+                void* npc = func_0203e1e0(func_0203d484(), npcID_);
                 if (leader != NULL && npc != NULL)
                 {
                     Vector3fix leaderPos = leader->position_;
                     Vector3fix npcPos = func_02040bf4(npc);
-                    npcAngleToUse_1844_ = fix32ReduceAngle0To2Pi(fix32_Atan2(
+                    currentNPCRotation_ = fix32ReduceAngle0To2Pi(fix32_Atan2(
                         leaderPos.x - npcPos.x, leaderPos.z - npcPos.z
                     ));
-                    npcTurnInProgress_19b6_ = true;
+                    isNPCTurning_ = true;
                     StopVoiceSoundEffect();
                 }
                 unknown_78_++;
@@ -777,15 +777,15 @@ void TextManager::InternalUpdate(unsigned int argNumTicks)
             else if (glyph == ControlWord_YesNo || glyph == ControlWord_NoYes ||
                 glyph == ControlWord_YesNo_NotSe || glyph == ControlWord_YesNo_NotSe_IIE)
             {
-                Unknown_02065418(unknown_19cc_);
+                Unknown_02065418(isUsingBGRenderer_19cc_);
                 int initialOption = 0;
                 if (unknown_2c8_ == 1 || glyph == ControlWord_NoYes)
                     initialOption = 1;
                 unknown_2c8_ = 0;
                 // why does the compiler not allow overloading these?
-                ::ShowBinaryOptionDialogue(&dialogueOptions_90_, initialOption, "はい", "いいえ");
+                ::ShowBinaryOptionDialogue(&dialogueOptions_, initialOption, "はい", "いいえ");
                 chosenAnswer_954_ = initialOption;
-                unknown_19ba_ = true;
+                isDialogueOptionMenuActive_ = true;
                 questionType_98c_ = 0;
                 pauseType_9a0_ = 6;
                 StopVoiceSoundEffect();
@@ -803,10 +803,10 @@ void TextManager::InternalUpdate(unsigned int argNumTicks)
             {
                 // enable OBJ layer
                 DISPCNT = (DISPCNT & ~0x1f00) | ((GetMainEnabledLayers() | 0x10) << 8);
-                Unknown_02065418(unknown_19cc_);
-                ::ShowBinaryOptionDialogue(&dialogueOptions_90_, 0, "うける", "やめる");
+                Unknown_02065418(isUsingBGRenderer_19cc_);
+                ::ShowBinaryOptionDialogue(&dialogueOptions_, 0, "うける", "やめる");
                 chosenAnswer_954_ = 0;
-                unknown_19ba_ = true;
+                isDialogueOptionMenuActive_ = true;
                 questionType_98c_ = 1;
                 pauseType_9a0_ = 6;
                 StopVoiceSoundEffect();
@@ -941,7 +941,7 @@ int TextManager::DrawFurigana(int x, int y, const unsigned short* mainText,
         unsigned short word = furiganaText[furiganaLength];
         if (!IsWordControl(word) && word < 0x80)
         {
-            dumbGlyph = &glyphs_[word];
+            dumbGlyph = &renderGlyphs_[word];
             char glyphString[3] = {0};
             glyphString[0] = dumbGlyph->characterBytes[0];
             glyphString[1] = dumbGlyph->characterBytes[1];
@@ -950,7 +950,7 @@ int TextManager::DrawFurigana(int x, int y, const unsigned short* mainText,
         furiganaLength++;
     }
 
-    int drawX = x + (((mainLength - 2) * mojiArg1_1860_ + 12 - furiganaWidth) >> 1);
+    int drawX = x + (((mainLength - 2) * textHSpacing_ + 12 - furiganaWidth) >> 1);
     // you can't make any of these implicit, you have to actively go out of your
     // way to pick these types and declare them in this order. very cool
     int drawY = y - 7;
@@ -961,7 +961,7 @@ int TextManager::DrawFurigana(int x, int y, const unsigned short* mainText,
     unsigned short color = 0x56b5;
     if (!showWindow_19b1_)
         color = 0x6b5a;
-    glyphs = glyphs_;
+    glyphs = renderGlyphs_;
     objDrawY = drawY - 116;
     bufferedDrawY = drawY - 116;
     use2DDrawY = drawY + 2;
@@ -976,7 +976,7 @@ int TextManager::DrawFurigana(int x, int y, const unsigned short* mainText,
         RenderGlyph* glyph = &glyphs[word];
         if (use2D)
         {
-            RenderGlyph2D(mainUIElement_34_, glyph, drawX, use2DDrawY, 6);
+            RenderGlyph2D(bgRenderer_, glyph, drawX, use2DDrawY, 6);
         }
         else if (unknown_19ce_)
         {
@@ -994,12 +994,12 @@ int TextManager::DrawFurigana(int x, int y, const unsigned short* mainText,
                 }
             }
         }
-        else if (objUI_38_ != NULL)
+        else if (objRenderer_ != NULL)
         {
             char glyphString[3] = {0};
             glyphString[0] = glyph->characterBytes[0];
             glyphString[1] = glyph->characterBytes[1];
-            objUI_38_->DrawText(0, drawX, objDrawY, glyphString, 6, 6);
+            objRenderer_->DrawText(0, drawX, objDrawY, glyphString, 6, 6);
         }
         else
         {
@@ -1035,8 +1035,8 @@ void TextManager::DrawSpeakerName(bool use2D)
     indices = NULL;
     if (unknown_19c3_ != 0)
     {
-        indices = indexBuffer_1882_;
-        count = unknown_1942_ & 255;
+        indices = speakerName_;
+        count = speakerNameLength_ & 0xff;
     }
     if (indices != NULL)
     {
@@ -1045,7 +1045,7 @@ void TextManager::DrawSpeakerName(bool use2D)
         short x, y;
         boxHandler->GetBoxPosition(&x, &y);
         y -= 19;
-        boxHandler->activeBox_ = &speakerTextBox_930_;
+        boxHandler->activeBox_ = &speakerTextBox_;
         if (boxHandler->activeBox_ != NULL)
         {
             boxHandler->activeBox_->scaleX = 1 << 12;
@@ -1088,9 +1088,9 @@ void TextManager::DrawSpeakerName(bool use2D)
                 }
                 code &= 0x7f;
             }
-            glyph = &glyphs_[code];
+            glyph = &renderGlyphs_[code];
             if (use2D)
-                RenderGlyph2D(mainUIElement_34_, glyph, x, y, 15);
+                RenderGlyph2D(bgRenderer_, glyph, x, y, 15);
             else
             {
                 glyph->SetPosition(x, y, 0);
@@ -1099,12 +1099,12 @@ void TextManager::DrawSpeakerName(bool use2D)
             x += 10;
         }
     }
-    boxHandler->activeBox_ = &mainTextBox_914_;
+    boxHandler->activeBox_ = &mainTextBox_;
 }
 
 void TextManager::InternalDraw(bool use2D)
 {
-    if (unknown_19cc_ != 0)
+    if (isUsingBGRenderer_19cc_ != 0)
         return;
 
     int shakeX, shakeY;
@@ -1127,8 +1127,8 @@ void TextManager::InternalDraw(bool use2D)
 
         if (!use2D)
         {
-            if (objUI_38_ != NULL)
-                objUI_38_->DrawTextBoxBorder();
+            if (objRenderer_ != NULL)
+                objRenderer_->DrawTextBoxBorder();
             else
                 textBoxGraphics_19e0_.Draw(true, 1);
         }
@@ -1141,7 +1141,7 @@ void TextManager::InternalDraw(bool use2D)
 
     DrawNPCOverheadIcon();
     Viewport* pViewport = NULL;
-    if (unknown_19b9_ == 1)
+    if (isViewportInUse_ == true)
         pViewport = &viewport_;
     
     if (unknown_54_ == NULL | unknown_58_ == NULL)
@@ -1175,27 +1175,27 @@ void TextManager::InternalDraw(bool use2D)
 
     if (unknown_19c5_ != 0)
     {
-        if (!IsWordInteractionControl(glyphIndexList_4c_[unknown_78_]))
+        if (!IsWordInteractionControl(messageGlyphHandles_[unknown_78_]))
             return;
     }
 
     if (effects_195b_ & 0x40)
         CenterTextVertical();
 
-    if (cenTag_19b8_)
+    if (isCentered_)
     {
         GetLineCenteringOffsets(lineCenteringX, lineCenteringY);
         for (int i = 0; i < 16; i++)
-            lineCenteringY[i] = unknown_185c_;
+            lineCenteringY[i] = textY_;
     }
     else
     {
-        if (unknown_1946_ < 0)
+        if (messageStartOffset_ < 0)
             xShift = 10;
         for (int i = 0; i < 16; i++)
         {
-            lineCenteringX[i] = unknown_1858_;
-            lineCenteringY[i] = unknown_185c_;
+            lineCenteringX[i] = textX_;
+            lineCenteringY[i] = textY_;
         }
     }
 
@@ -1203,8 +1203,8 @@ void TextManager::InternalDraw(bool use2D)
     int offsetX, offsetY;
     unsigned int wordIndex = unknown_74_;
     
-    if (unknown_19c3_ && unknown_1946_ >= 0 && wordIndex < unknown_1942_)
-        wordIndex = unknown_1946_;
+    if (unknown_19c3_ && messageStartOffset_ >= 0 && wordIndex < speakerNameLength_)
+        wordIndex = messageStartOffset_;
     
     bool atLineStart = true;
     int furiganaX, furiganaY;
@@ -1212,12 +1212,12 @@ void TextManager::InternalDraw(bool use2D)
     unsigned short* openFuriganaStart = NULL;
     unsigned short* activeFuriganaStart = NULL;
 
-    offsetY = lineCenteringY[0] - unknown_1868_;
+    offsetY = lineCenteringY[0] - verticalScrollAmount_;
     offsetX = lineCenteringX[0];
 
     for (; wordIndex < numWords; wordIndex++)
     {
-        nextWord = glyphIndexList_4c_[wordIndex];
+        nextWord = messageGlyphHandles_[wordIndex];
         if (IsWordControl(nextWord))
         {
             if (IsWordInteractionControl(nextWord))
@@ -1226,19 +1226,19 @@ void TextManager::InternalDraw(bool use2D)
             {
                 lineIndex++;
                 offsetX = lineCenteringX[lineIndex];
-                offsetY += mojiArg2_1864_;
+                offsetY += textVSpacing_;
                 atLineStart = true;
             }
             else if (nextWord == ControlWord_FullSpace)
             {
                 if (atLineStart)
-                    offsetX += mojiArg1_1860_;
+                    offsetX += textHSpacing_;
                 else
-                    offsetX += unknown_3c_;
+                    offsetX += fullSpaceWidth_;
             }
             else if (nextWord == ControlWord_HalfSpace)
             {
-                offsetX += mojiArg1_1860_ >> 1;
+                offsetX += textHSpacing_ >> 1;
             }
             else if (nextWord == ControlWord_Time || nextWord == ControlWord_PadWait ||
                 nextWord == ControlWord_PadT || nextWord == ControlWord_PadWaitNoCursor)
@@ -1248,54 +1248,54 @@ void TextManager::InternalDraw(bool use2D)
             {
                 furiganaY = offsetY;
                 furiganaX = offsetX + xShift;
-                openFuriganaStart = &glyphIndexList_4c_[wordIndex];
+                openFuriganaStart = &messageGlyphHandles_[wordIndex];
             }
             else if (nextWord == ControlWord_ActivateFurigana)
             {
-                activeFuriganaStart = &glyphIndexList_4c_[wordIndex];
+                activeFuriganaStart = &messageGlyphHandles_[wordIndex];
             }
             else if (nextWord == ControlWord_Unknown_ff19)
             {
-                offsetX += mojiArg1_1860_;
+                offsetX += textHSpacing_;
             }
             else if (nextWord == ControlWord_X)
             {
                 wordIndex++;
-                offsetX = lineCenteringX[lineIndex] + glyphIndexList_4c_[wordIndex];
+                offsetX = lineCenteringX[lineIndex] + messageGlyphHandles_[wordIndex];
             }
             else if (nextWord == ControlWord_Y)
             {
                 wordIndex++;
-                offsetY = lineCenteringY[lineIndex] + glyphIndexList_4c_[wordIndex];
+                offsetY = lineCenteringY[lineIndex] + messageGlyphHandles_[wordIndex];
             }
             else if (nextWord == ControlWord_XY)
             {
                 wordIndex++;
-                offsetX = lineCenteringX[lineIndex] + glyphIndexList_4c_[wordIndex];
+                offsetX = lineCenteringX[lineIndex] + messageGlyphHandles_[wordIndex];
                 wordIndex++;
-                offsetY = lineCenteringY[lineIndex] + glyphIndexList_4c_[wordIndex];
+                offsetY = lineCenteringY[lineIndex] + messageGlyphHandles_[wordIndex];
             }
             else if (nextWord == ControlWord_W)
             {
                 wordIndex++;
-                offsetX += glyphIndexList_4c_[wordIndex];
+                offsetX += messageGlyphHandles_[wordIndex];
             }
             else if (nextWord == ControlWord_H)
             {
                 wordIndex++;
-                offsetY += glyphIndexList_4c_[wordIndex];
+                offsetY += messageGlyphHandles_[wordIndex];
             }
             else if (nextWord == ControlWord_WH)
             {
                 wordIndex++;
-                offsetX += glyphIndexList_4c_[wordIndex];
+                offsetX += messageGlyphHandles_[wordIndex];
                 wordIndex++;
-                offsetY += glyphIndexList_4c_[wordIndex];
+                offsetY += messageGlyphHandles_[wordIndex];
             }
             continue;
         }
 
-        rglyph = &glyphs_[nextWord];
+        rglyph = &renderGlyphs_[nextWord];
         atLineStart = false;
         if (openFuriganaStart != NULL && activeFuriganaStart != NULL)
         {
@@ -1309,8 +1309,8 @@ void TextManager::InternalDraw(bool use2D)
         int drawX = offsetX + xShift;
         if (use2D)
         {
-            if (unknown_40_ <= wordIndex)
-                RenderGlyph2D(mainUIElement_34_, rglyph, drawX, offsetY + 2, 15);
+            if (firstGlyphToDraw_ <= wordIndex)
+                RenderGlyph2D(bgRenderer_, rglyph, drawX, offsetY + 2, 15);
         }
         else if (unknown_19ce_)
         {
@@ -1328,12 +1328,12 @@ void TextManager::InternalDraw(bool use2D)
                 }
             }
         }
-        else if (objUI_38_ != NULL)
+        else if (objRenderer_ != NULL)
         {
             char glyphString[3] = {0};
             glyphString[0] = rglyph->characterBytes[0];
             glyphString[1] = rglyph->characterBytes[1];
-            objUI_38_->DrawText(0, drawX, offsetY - 116, glyphString, 12, 15);
+            objRenderer_->DrawText(0, drawX, offsetY - 116, glyphString, 12, 15);
         }
         else
         {
@@ -1343,11 +1343,11 @@ void TextManager::InternalDraw(bool use2D)
             rglyph->Draw3D(color_187c_, pViewport, alphaDst);
         }
 
-        offsetX += mojiArg1_1860_;
+        offsetX += textHSpacing_;
     }
 
     DrawBlinkingCursor(use2D);
-    unknown_40_ = numWords;
+    firstGlyphToDraw_ = numWords;
 
     if (!unknown_19ce_)
         return;
@@ -1410,7 +1410,7 @@ void TextManager::DrawNPCOverheadIcon()
 {
     if (unknown_998_ == 0)
         return;
-    void* npc = func_0203e1e0(func_0203d484(), npcID_1838_);
+    void* npc = func_0203e1e0(func_0203d484(), npcID_);
     if (npc == NULL || !npcReactionSoundPlaying_19b7_)
         return;
     GameResources* res = GetGameResources();
@@ -1435,14 +1435,12 @@ void TextManager::DrawNPCOverheadIcon()
 
 void TextManager::CheckAndHandleDialogueOption(unsigned int numTicks)
 {
-    if (pauseType_9a0_ != 6)
+    if (pauseType_9a0_ != 6 || !isDialogueOptionMenuActive_)
         return;
-    if (unknown_19ba_ == 0)
-        return;
-    dialogueOptions_90_.Update(numTicks);
-    if (!dialogueOptions_90_.IsActive())
+    dialogueOptions_.Update(numTicks);
+    if (!dialogueOptions_.IsActive())
     {
-        dialogueOptions_90_.ShowInstant();
+        dialogueOptions_.ShowInstant();
         return;
     }
     bool acceptTouchInput = true;
@@ -1456,7 +1454,7 @@ void TextManager::CheckAndHandleDialogueOption(unsigned int numTicks)
     gs = GameState::GetInstance();
     unknownPtr = (unsigned char*)func_0200ff54(gs);
     res = func_0200f9e8(gs);
-    if (questionType != 1 && unknown_19d2_)
+    if (questionType != 1 && confirmYesNoWithL_)
     {
         if (unknownPtr != NULL)
         {
@@ -1485,9 +1483,9 @@ void TextManager::CheckAndHandleDialogueOption(unsigned int numTicks)
 
     int selection = -1;
     if (acceptTouchInput)
-        selection = dialogueOptions_90_.GetTouchInputSelection();
+        selection = dialogueOptions_.GetTouchInputSelection();
     if (confirmPressed)
-        selection = dialogueOptions_90_.GetSelection();
+        selection = dialogueOptions_.GetSelection();
     else if (cancelPressed)
         selection = -2;
     chosenAnswer_954_ = selection;
@@ -1504,7 +1502,7 @@ void TextManager::CheckAndHandleDialogueOption(unsigned int numTicks)
 
 void TextManager::ProcessYesNoInput(int input)
 {
-    unsigned short control = glyphIndexList_4c_[unknown_78_];
+    unsigned short control = messageGlyphHandles_[unknown_78_];
     bool silentYesNo = (control == ControlWord_YesNo_NotSe);
     bool silentNo = (control == ControlWord_YesNo_NotSe_IIE);
 
@@ -1515,9 +1513,9 @@ void TextManager::ProcessYesNoInput(int input)
         if (!silentYesNo)
             func_0205fd8c(data_021086a4, 1, 0);
         SubmitQuestionResponse(ControlWord_Yes, unknown_58_);
-        dialogueOptions_90_.Destroy();
-        unknown_19cd_ = 1;
-        unknown_40_ = 0;
+        dialogueOptions_.Destroy();
+        bgVRAMClearNeeded_ = true;
+        firstGlyphToDraw_ = 0;
         break;
     case 1: // no
         if (!silentYesNo && !silentNo)
@@ -1527,9 +1525,9 @@ void TextManager::ProcessYesNoInput(int input)
         chosenAnswer_954_ = 1;
         ReleaseMainMessageGlyphs();
         SubmitQuestionResponse(ControlWord_No, unknown_58_);
-        dialogueOptions_90_.Destroy();
-        unknown_19cd_ = 1;
-        unknown_40_ = 0;
+        dialogueOptions_.Destroy();
+        bgVRAMClearNeeded_ = true;
+        firstGlyphToDraw_ = 0;
         break;
     default:
         break;
@@ -1544,9 +1542,9 @@ void TextManager::ProcessUkeYameInput(int input)
         ReleaseMainMessageGlyphs();
         func_0205fd8c(data_021086a4, 1, 0);
         SubmitQuestionResponse(ControlWord_Uke, unknown_58_);
-        dialogueOptions_90_.Destroy();
-        unknown_19cd_ = 1;
-        unknown_40_ = 0;
+        dialogueOptions_.Destroy();
+        bgVRAMClearNeeded_ = true;
+        firstGlyphToDraw_ = 0;
         break;
     case 1: // decline (yame)
         func_0205fd8c(data_021086a4, 1, 0);
@@ -1555,9 +1553,9 @@ void TextManager::ProcessUkeYameInput(int input)
         chosenAnswer_954_ = 1;
         ReleaseMainMessageGlyphs();
         SubmitQuestionResponse(ControlWord_Yame, unknown_58_);
-        dialogueOptions_90_.Destroy();
-        unknown_19cd_ = 1;
-        unknown_40_ = 0;
+        dialogueOptions_.Destroy();
+        bgVRAMClearNeeded_ = true;
+        firstGlyphToDraw_ = 0;
         break;
     default:
         break;
@@ -1586,7 +1584,7 @@ void TextManager::ProcessUnknownSevenWayInput(int input)
     default:
         return;
     }
-    dialogueOptions_90_.Destroy();
+    dialogueOptions_.Destroy();
 }
 
 bool TextManager::IsWordInteractionControl(unsigned short word) const
@@ -1645,11 +1643,11 @@ void TextManager::InternalProcessPendingMessage()
 
     while (glyphIndexListLength_6c_ < unknown_70_)
     {
-        unsigned short* srcCursor = currentPageMessage_50_ + glyphIndexListLength_6c_;
+        unsigned short* srcCursor = currentPageMessage_ + glyphIndexListLength_6c_;
         unsigned short word = *srcCursor;
         unsigned short* dstCursor;
-        unsigned char fontSize = unknown_195a_;
-        dstCursor = glyphIndexList_4c_ + glyphIndexListLength_6c_;
+        unsigned char fontSize = fontSize_;
+        dstCursor = messageGlyphHandles_ + glyphIndexListLength_6c_;
 
         if (IsWordControl(word))
         {
@@ -1668,23 +1666,23 @@ void TextManager::InternalProcessPendingMessage()
         if (speakerDifference_19c2_ == 0)
         {
             unknown_19c4_ = true;
-            if (unknown_1946_ <= 0)
+            if (messageStartOffset_ <= 0)
                 unknown_19c4_ = false;
             fontSize = 10;
             if (memcmp(sjisBuffer, "「", 2) == 0)
             {
-                if (unknown_1942_ == 0)
+                if (speakerNameLength_ == 0)
                     unknown_19c4_ = false;
                 else
                 {
-                    int speakerNameWidth = unknown_1942_ * fontSize;
+                    int speakerNameWidth = speakerNameLength_ * fontSize;
                     short widthAlignPadding = 8 - (speakerNameWidth & 7);
-                    speakerTextBox_930_.width = widthAlignPadding + (speakerNameWidth + 18);
-                    speakerTextBox_930_.height = 22;
+                    speakerTextBox_.width = widthAlignPadding + (speakerNameWidth + 18);
+                    speakerTextBox_.height = 22;
                 }
                 unknown_19c3_ = true;
                 speakerDifference_19c2_ = true;
-                fontSize = unknown_195a_;
+                fontSize = fontSize_;
             }
         }
         if (unknown_jp_17f2_)
@@ -1692,12 +1690,12 @@ void TextManager::InternalProcessPendingMessage()
         int glyphIdx = GetNextFontGlyphIndex(fontSize, sjisBuffer);
         if (glyphIdx >= 0)
         {
-            int glyphAllocIdx = GetGlyphIndex(sjisBuffer, fontSize);
+            int glyphAllocIdx = GetAllocatedGlyphHandle(sjisBuffer, fontSize);
             if (glyphAllocIdx < 0)
             {
-                unsigned short newAllocIdx = LoadNewGlyph(sjisBuffer, glyphIdx, fontSize);
+                unsigned short newAllocIdx = AllocateTextGlyph(sjisBuffer, glyphIdx, fontSize);
                 if (speakerDifference_19c2_ == 0)
-                    indexBuffer_1882_[unknown_1942_] = newAllocIdx;
+                    speakerName_[speakerNameLength_] = newAllocIdx;
                 *dstCursor = newAllocIdx;
                 glyphIndexListLength_6c_++;
                 numGlyphsInUse_9b4_++;
@@ -1707,21 +1705,21 @@ void TextManager::InternalProcessPendingMessage()
             unsigned short allocIdx16 = (unsigned short)glyphAllocIdx;
             if (speakerDifference_19c2_ == 0)
             {
-                indexBuffer_1882_[unknown_1942_] = allocIdx16;
-                unknown_1942_++;
-                unknown_1942_ &= 0xf;
+                speakerName_[speakerNameLength_] = allocIdx16;
+                speakerNameLength_++;
+                speakerNameLength_ &= 0xf;
             }
             *dstCursor = allocIdx16;
-            if (glyphRefcounts_17b8_[allocIdx16] < 255)
-                glyphRefcounts_17b8_[allocIdx16]++;
+            if (glyphRefcounts_[allocIdx16] < 255)
+                glyphRefcounts_[allocIdx16]++;
         }
         else
         {
             if (speakerDifference_19c2_ == 0)
             {
-                indexBuffer_1882_[unknown_1942_] = ControlWord_Unknown_ff19;
-                unknown_1942_++;
-                unknown_1942_ &= 0xf;
+                speakerName_[speakerNameLength_] = ControlWord_Unknown_ff19;
+                speakerNameLength_++;
+                speakerNameLength_ &= 0xf;
             }
             *dstCursor = ControlWord_Unknown_ff19;
         }
@@ -1730,8 +1728,8 @@ void TextManager::InternalProcessPendingMessage()
 
     if (speakerDifference_19c2_ == 0)
     {
-        unknown_1942_++;
-        unknown_1942_ &= 0xf;
+        speakerNameLength_++;
+        speakerNameLength_ &= 0xf;
     }
 }
 
@@ -1754,8 +1752,8 @@ void TextManager::InternalUpdatePendingMessages(unsigned int minTicks)
 void TextManager::ProcessTextContinuation(const char* message)
 {
     ReleaseMainMessageGlyphs();
-    memset(fullMessage_48_, 0, 0x800);
-    SubstituteJpnVariables(unknown_195a_, message, pageScratchBuffer_60_);
+    memset(fullMessage_, 0, 0x800);
+    SubstituteJpnVariables(fontSize_, message, pageScratchBuffer_60_);
     SubstituteJpnTags(pageScratchBuffer_60_, scratchBuffer_64_);
     LoadFirstPage(scratchBuffer_64_);
     pauseType_9a0_ = 5;
@@ -2116,8 +2114,8 @@ void TextManager::SubstituteJpnTags(char* input, char* output)
                 }
                 if (time < 0)
                     time = 0;
-                RecordWaitTimeValue(time, waitTimeQueueIndex_19ad_);
-                waitTimeQueueIndex_19ad_++;
+                RecordWaitTimeValue(time, waitDurationQueueInsertionIndex_);
+                waitDurationQueueInsertionIndex_++;
                 CopyControlWord(output, ControlWord_Time);
                 readCursor += skipLength + 1;
                 output += 2;
@@ -2142,8 +2140,8 @@ void TextManager::SubstituteJpnTags(char* input, char* output)
                 }
                 if (time < 0)
                     time = 0;
-                RecordWaitTimeValue(time, waitTimeQueueIndex_19ad_);
-                waitTimeQueueIndex_19ad_++;
+                RecordWaitTimeValue(time, waitDurationQueueInsertionIndex_);
+                waitDurationQueueInsertionIndex_++;
                 CopyControlWord(output, ControlWord_PadT);
                 readCursor += skipLength + 1;
                 output += 2;
@@ -2220,7 +2218,7 @@ void TextManager::SubstituteJpnTags(char* input, char* output)
                     readCursor += skipLength + 1;
                     continue;
                 }
-                recoveryAmount_187e_ = func_020059b0(readCursor + skipLength);
+                recoveryAmount_ = func_020059b0(readCursor + skipLength);
                 while (readCursor[skipLength] != '>')
                 {
                     if (readCursor[skipLength] == 0)
@@ -2633,7 +2631,7 @@ void TextManager::SubstituteJpnTags(char* input, char* output)
                 CopyControlWord(output, ControlWord_Turn);
                 readCursor += skipLength + 1;
                 output += 2;
-                turnAngle_1840_ = angle * 4096.0f;
+                customNPCRotation_ = angle * 4096.0f;
                 continue;
             }
             if (DoesStringBeginWith(readCursor, "<QUEST_SE>"))
@@ -2931,18 +2929,18 @@ static const int useless_020e880c[] = { 0x74 };
 char* TextManager::HandleImmediateTags(char* input)
 {
     bool moreTagsToGo = true;
-    npcTurnInProgress_19b6_ = true;
+    isNPCTurning_ = true;
     PartyMember* leader = GameState::GetInstance()->GetPartyLeader();
-    void* maybeNPC = func_0203e1e0(func_0203d484(), npcID_1838_);
+    void* maybeNPC = func_0203e1e0(func_0203d484(), npcID_);
     if (leader != NULL && maybeNPC != NULL)
     {
         Vector3fix playerPos = leader->position_;
         Vector3fix npcPos = func_02040bf4(maybeNPC);
         
-        npcAngleToUse_1844_ = fix32ReduceAngle0To2Pi(
+        currentNPCRotation_ = fix32ReduceAngle0To2Pi(
             fix32_Atan2(playerPos.x - npcPos.x, playerPos.z - npcPos.z)
         );
-        npcTurnInProgress_19b6_ = true;
+        isNPCTurning_ = true;
     }
     npcReactionSoundTimer_1959_ = 0;
     npcReactionSoundPlaying_19b7_ = false;
@@ -2950,8 +2948,8 @@ char* TextManager::HandleImmediateTags(char* input)
     {
         if (DoesStringBeginWith(input, "<N_TURN>")) // <N_TURN>
         {
-            npcAngleToUse_1844_ = npcPriorRotation_183c_;
-            npcTurnInProgress_19b6_ = false;
+            currentNPCRotation_ = prevNPCRotation_;
+            isNPCTurning_ = false;
             input += 8;
             continue;
         }
@@ -3069,7 +3067,7 @@ char* TextManager::HandleImmediateTags(char* input)
 
         if (CaseInsensitiveDoesStringBeginWith(input, "<CEN>"))
         {
-            cenTag_19b8_ = 1;
+            isCentered_ = true;
             input += 5;
             continue;
         }
@@ -3120,8 +3118,8 @@ char* TextManager::HandleImmediateTags(char* input)
             if (arg2 <= 0)
                 arg2 = 16;
 
-            mojiArg1_1860_ = arg1;
-            mojiArg2_1864_ = arg2;
+            textHSpacing_ = arg1;
+            textVSpacing_ = arg2;
             input += totalTagLength + 1;
             continue;
         }
@@ -3247,12 +3245,12 @@ void TextManager::LoadFirstPage(const char* inFullMsg)
 {
     if (inFullMsg == NULL)
         return;
-    unsigned short* copyDest = fullMessage_48_;
+    unsigned short* copyDest = fullMessage_;
     length_68_ = func_020d4a54(inFullMsg);
     memcpy(copyDest, inFullMsg, length_68_);
-    unknown_54_ = unknown_58_ = fullMessage_48_;
-    memset(glyphIndexList_4c_, 0, 0x140);
-    memset(currentPageMessage_50_, 0, 0x140);
+    unknown_54_ = unknown_58_ = fullMessage_;
+    memset(messageGlyphHandles_, 0, 0x140);
+    memset(currentPageMessage_, 0, 0x140);
     CopyPage();
 }
 
@@ -3263,7 +3261,7 @@ void TextManager::CopyPage()
     unknown_74_ = 0;
     unknown_78_ = 0;
     unsigned short* source = unknown_54_;
-    unsigned short* dest = currentPageMessage_50_;
+    unsigned short* dest = currentPageMessage_;
 
     bool foundNormalGlyph = false;
     while (source != NULL) // probably was intended to be (*source != 0)
@@ -3271,7 +3269,7 @@ void TextManager::CopyPage()
         *dest = *source;
         dest++;
         unknown_70_++;
-        if (length_68_ < source - fullMessage_48_)
+        if (length_68_ < source - fullMessage_)
         {
             unknown_998_ = 0;
             break;
@@ -3298,13 +3296,13 @@ void TextManager::CopyPage()
             if (IsControlWordJump(*source))
             {
                 unsigned short jumpIdx = GetJumpControlIndex(*source) + 0xffd0;
-                source = FindControlCharacter(jumpIdx, fullMessage_48_);
+                source = FindControlCharacter(jumpIdx, fullMessage_);
                 if (source == NULL)
                 {
-                    unsigned char old = unknown_19cc_;
+                    bool old = isUsingBGRenderer_19cc_;
                     Cleanup();
                     ResetTextBGLayers();
-                    unknown_19cc_ = old;
+                    isUsingBGRenderer_19cc_ = old;
                     break;
                 }
             }
@@ -3339,95 +3337,99 @@ unsigned short* TextManager::FindControlCharacter(unsigned short control, unsign
 
 void TextManager::ComputeSpeaker()
 {
-    unsigned char var2 = 0;
-    unsigned short var1[16] = {0};
-    unsigned short* text = currentPageMessage_50_;
-    bool var4 = false;
-    unknown_1946_ = 0;
+    // in jpn version, page messages are formatted as
+    // "speaker「message"
+    // so identify the speaker by looking until the first open quote「
+
+    unsigned char nameLength = 0;
+    unsigned short name[16] = {0};
+    unsigned short* searchPtr = currentPageMessage_;
+    bool reachedEnd = false;
+    messageStartOffset_ = 0;
 
     unsigned char backupSpeakerDifference = speakerDifference_19c2_;
     while (true)
     {
-        if (IsWordInteractionControl(*text))
+        if (IsWordInteractionControl(*searchPtr))
         {
-            var2 = 0;
-            unknown_1946_ = -1;
-            unknown_1942_ = 0;
+            nameLength = 0;
+            messageStartOffset_ = -1;
+            speakerNameLength_ = 0;
             unknown_19c4_ = 0;
-            var4 = true;
+            reachedEnd = true;
             break;
         }
-        if (!IsWordControl(*text))
+        if (!IsWordControl(*searchPtr))
         {
-            if (memcmp(text, "「", 2) == 0)
+            if (memcmp(searchPtr, "「", 2) == 0)
             {
                 speakerDifference_19c2_ = false;
                 break;
             }
-            var1[var2] = *text;
-            var2++;
-            var2 &= 15;
+            name[nameLength] = *searchPtr;
+            nameLength++;
+            nameLength &= 15;
         }
-        unknown_1946_++;
-        text++;
+        messageStartOffset_++;
+        searchPtr++;
     }
-    text++;
+    searchPtr++;
     while (true)
     {
-        if (IsWordInteractionControl(*text))
+        if (IsWordInteractionControl(*searchPtr))
             break;
-        if (!IsWordControl(*text))
+        if (!IsWordControl(*searchPtr))
         {
-            if (memcmp(text, "」", 2) == 0)
+            if (memcmp(searchPtr, "」", 2) == 0)
             {
-                var2 = 0;
-                unknown_1946_ = -1;
-                unknown_1942_ = 0;
+                nameLength = 0;
+                messageStartOffset_ = -1;
+                speakerNameLength_ = 0;
                 unknown_19c4_ = 0;
                 speakerDifference_19c2_ = backupSpeakerDifference;
-                var4 = true;
+                reachedEnd = true;
                 break;
             }
-            if (memcmp(text, "「", 2) == 0)
+            if (memcmp(searchPtr, "「", 2) == 0)
                 break;
         }
-        text++;
+        searchPtr++;
     }
 
-    if (!speakerDifference_19c2_ && var2 != 0)
+    if (!speakerDifference_19c2_ && nameLength != 0)
     {
         unsigned short glyphAllocIndex;
-        for (unsigned char i = 0; i < unknown_1942_; i++)
+        for (unsigned char i = 0; i < speakerNameLength_; i++)
         {
-            glyphAllocIndex = indexBuffer_1882_[i];
+            glyphAllocIndex = speakerName_[i];
             if (!IsWordControl(glyphAllocIndex))
             {
-                RenderGlyph* glyph = &glyphs_[glyphAllocIndex];
-                if (glyph->bitAllocationIndex >= 0 && glyph->characterWord != var1[i])
+                RenderGlyph* glyph = &renderGlyphs_[glyphAllocIndex];
+                if (glyph->bitAllocationIndex >= 0 && glyph->characterWord != name[i])
                 {
-                    var4 = true;
+                    reachedEnd = true;
                     break;
                 }
             }
         }
     }
 
-    if (var4)
+    if (reachedEnd)
     {
-        for (unsigned char i = 0; i < unknown_1942_; i ++)
-            ReleaseGlyphByIndex(10, indexBuffer_1882_[i]);
-        memset(indexBuffer_1882_, 0xff01, sizeof(indexBuffer_1882_));
+        for (unsigned char i = 0; i < speakerNameLength_; i ++)
+            ReleaseGlyphByIndex(10, speakerName_[i]);
+        memset(speakerName_, 0xff01, sizeof(speakerName_));
         unknown_19c3_ = false;
     }
-    else if (unknown_1942_ != 0)
+    else if (speakerNameLength_ != 0)
     {
-        glyphIndexListLength_6c_ = unknown_1946_;
-        unknown_74_ = unknown_1946_;
-        unknown_78_ = unknown_1946_;
+        glyphIndexListLength_6c_ = messageStartOffset_;
+        unknown_74_ = messageStartOffset_;
+        unknown_78_ = messageStartOffset_;
         return;
     }
     
-    unknown_1942_ = 0;
+    speakerNameLength_ = 0;
 }
 
 void TextManager::ReleaseMainMessageGlyphs()
@@ -3439,7 +3441,7 @@ void TextManager::ReleaseMainMessageGlyphs()
     unsigned short* pIndex;
     for (unsigned int i = unknown_74_; i < glyphIndexListLength_6c_; i++)
     {
-        pIndex = &glyphIndexList_4c_[i];
+        pIndex = &messageGlyphHandles_[i];
         if (IsWordControl(*pIndex))
             i += GetControlWordNumExtraWords(*pIndex);
         else
@@ -3461,15 +3463,15 @@ void TextManager::ReleaseGlyphByIndex(unsigned char fontSize, unsigned short ch)
     if (IsWordControl(ch))
         return;
     
-    RenderGlyph* glyph = &glyphs_[ch];
+    RenderGlyph* glyph = &renderGlyphs_[ch];
     if (glyph->bitAllocationIndex < 0)
         return;
-    if (glyphRefcounts_17b8_[ch] == 0)
+    if (glyphRefcounts_[ch] == 0)
         return;
     if (fontSize != glyph->fontSize)
         return;
-    int newRefcount = glyphRefcounts_17b8_[ch] - 1;
-    glyphRefcounts_17b8_[ch] = newRefcount;
+    int newRefcount = glyphRefcounts_[ch] - 1;
+    glyphRefcounts_[ch] = newRefcount;
     if ((newRefcount & 0xff) == 0)
     {
         glyph->Destroy();
@@ -3480,8 +3482,8 @@ void TextManager::ReleaseGlyphByIndex(unsigned char fontSize, unsigned short ch)
 void TextManager::LoadNextPage()
 {
     ReleaseMainMessageGlyphs();
-    memset(glyphIndexList_4c_, 0, 0x140);
-    memset(currentPageMessage_50_, 0, 0x140);
+    memset(messageGlyphHandles_, 0, 0x140);
+    memset(currentPageMessage_, 0, 0x140);
     unknown_54_ = unknown_58_ + 1;
     unknown_58_ = unknown_54_;
     CopyPage();
@@ -3498,8 +3500,8 @@ void TextManager::SubmitQuestionResponse(unsigned short response, unsigned short
     }
 
     ReleaseMainMessageGlyphs();
-    memset(glyphIndexList_4c_, 0, 0x140);
-    memset(currentPageMessage_50_, 0, 0x140);
+    memset(messageGlyphHandles_, 0, 0x140);
+    memset(currentPageMessage_, 0, 0x140);
     unknown_54_ = unknown_58_ = newPos;
     CopyPage();
     pauseType_9a0_ = 5;
@@ -3522,22 +3524,22 @@ int TextManager::MeasureLine(const unsigned short* text) const
             switch (word)
             {
             case ControlWord_Unknown_ff19: // dc
-                totalWidth += unknown_195a_;
+                totalWidth += fontSize_;
                 break;
             case ControlWord_FullSpace: // e8
-                switch (unknown_195a_)
+                switch (fontSize_)
                 {
                 case 8:
                 case 10:
-                    totalWidth += unknown_195a_;
+                    totalWidth += fontSize_;
                     break;
                 case 12:
-                    totalWidth += unknown_3c_;
+                    totalWidth += fullSpaceWidth_;
                     break;
                 }
                 break;
             case ControlWord_HalfSpace: // 110
-                totalWidth += unknown_195a_ >> 1;
+                totalWidth += fontSize_ >> 1;
                 break;
             case ControlWord_X: // 11c
                 if (totalWidth < text[1])
@@ -3563,7 +3565,7 @@ int TextManager::MeasureLine(const unsigned short* text) const
             else
             {
                 text++;
-                totalWidth += mojiArg1_1860_;
+                totalWidth += textHSpacing_;
             }
         }
     }
@@ -3573,10 +3575,10 @@ int TextManager::MeasureLine(const unsigned short* text) const
 
 void TextManager::InternalGetLineCenteringOffsets(int* outXs, int* outYs) const
 {
-    int middle = centerX_990_;
+    int middle = boxCenterX_;
     int outIndex;
-    const unsigned short* textPtr = currentPageMessage_50_ + unknown_74_;
-    const unsigned short* textEnd = currentPageMessage_50_ + unknown_78_;
+    const unsigned short* textPtr = currentPageMessage_ + unknown_74_;
+    const unsigned short* textEnd = currentPageMessage_ + unknown_78_;
 
     outIndex = 0;
     outXs[0] = middle - (MeasureLine(textPtr) >> 1);
@@ -3604,7 +3606,7 @@ void TextManager::AdvanceLine()
 {
     bool moreChars = true;
     int wordSkip = 0;
-    unsigned short* wordPtr = glyphIndexList_4c_ + unknown_74_;
+    unsigned short* wordPtr = messageGlyphHandles_ + unknown_74_;
     while (moreChars)
     {
         if (IsWordControlOrJump(*wordPtr))
@@ -3617,7 +3619,7 @@ void TextManager::AdvanceLine()
         }
         else
         {
-            ReleaseGlyphByIndex(unknown_195a_, *wordPtr);
+            ReleaseGlyphByIndex(fontSize_, *wordPtr);
             ReleaseGlyphByIndex(12, *wordPtr);
             ReleaseGlyphByIndex(6, *wordPtr);
         }
@@ -3645,18 +3647,18 @@ void TextManager::CenterTextVertical()
             numLineBreaks++;
         textCursor++;
     }
-    int approxHeight = (numLineBreaks - 1) * mojiArg2_1864_ + 12;
+    int approxHeight = (numLineBreaks - 1) * textVSpacing_ + 12;
     int top = ((192 - approxHeight) >> 1) - 16;
     ConfigureMainTextBox(2, top, 252, 192 - top);
 }
 
 void TextManager::PositionOptionDialogue()
 {
-    short mainX = mainTextBox_914_.x;
-    short mainW = mainTextBox_914_.width;
-    short optionW = dialogueOptions_90_.textBox_.width;
-    short optionH = dialogueOptions_90_.textBox_.height;
-    short mainY = mainTextBox_914_.y;
+    short mainX = mainTextBox_.x;
+    short mainW = mainTextBox_.width;
+    short optionW = dialogueOptions_.textBox_.width;
+    short optionH = dialogueOptions_.textBox_.height;
+    short mainY = mainTextBox_.y;
 
     short x = mainX + mainW - optionW;
     if (x < 0)
@@ -3665,8 +3667,8 @@ void TextManager::PositionOptionDialogue()
     short y = mainY - optionH;
     if (y < 0)
         y = 0;
-    dialogueOptions_90_.textBox_.x = x;
-    dialogueOptions_90_.textBox_.y = y;
+    dialogueOptions_.textBox_.x = x;
+    dialogueOptions_.textBox_.y = y;
 }
 
 static const unsigned char useless_020e87df[] = {0};
@@ -3676,8 +3678,8 @@ void TextManager::GetBoxShakeOffset(int *outX, int *outY)
     *outX = *outY = 0;
     if (!boxShakeActive_19c0_)
         return;
-    unknown_19cd_ = 1;
-    unknown_40_ = 0;
+    bgVRAMClearNeeded_ = true;
+    firstGlyphToDraw_ = 0;
     int index = boxShakeTimer_195d_ & 3;
 
     // note: shake x values are { -2, 0, 0, 0 }

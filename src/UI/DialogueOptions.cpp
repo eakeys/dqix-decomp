@@ -44,7 +44,7 @@ void DialogueOptionManager::Reset()
 
 void DialogueOptionManager::Destroy()
 {
-    TextManager::GetInstance()->unknown_19b0_ = 0;
+    TextManager::GetInstance()->isManualTextMode_ = false;
     unknown_4_.Reset();
     gridMenu_.Destroy();
     textBox_.Reset();
@@ -104,7 +104,7 @@ void DialogueOptionManager::Draw(bool use2D)
     if (!IsActive())
         return;
 
-    mgr->unknown_19b0_ = true;
+    mgr->isManualTextMode_ = true;
     int gridHeight = gridMenu_.keyInput_.gridHeight_;
     int drawX, drawY, baseY;
     pageOptionStart = gridHeight * gridMenu_.keyInput_.currentPage_;

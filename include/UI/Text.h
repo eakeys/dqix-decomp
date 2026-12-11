@@ -171,19 +171,15 @@ enum eWindataTile
     // other background tiles, then in intl version icons (8 x 16) for vocations
 };
 
-// usa: func_02041fe8
-int MeasureTextWidth(const char* text, int fontType);
-// usa: func_02042190
-// converts size 12 to 1 (fd_me.bin), all others to 0 (fd_s7.bin)
-unsigned char GetFontIDBySize(int size);
-// usa: func_020421b0
 // use enum values of eWindataTile here!
 const unsigned char* GetWindataTile(int tile);
-// usa: func_020421c4
-void InitializeText(SafeAllocator* alloc);
+
+void InitializeTextSystem(SafeAllocator* alloc);
 
 #ifdef usa
-
+int MeasureTextWidth(const char* text, int fontID);
+// size 12 = ID 1 (the main font), all others are 0 (small font)
+unsigned char GetFontIDBySize(int size);
 // returns a pointer to the '>' closing all open tags. (i.e. add 1 to go past
 // the tag entirely)
 char* GetTextTagEnd(char*);
@@ -244,40 +240,40 @@ public:
 
 public:
 #ifdef usa
-    /* usa: 0x0000, jpn: ------ */ Noun* actors_0_[2];
-    /* usa: 0x0008, jpn: ------ */ Noun* actions_8_[2];
-    /* usa: 0x0010, jpn: ------ */ Noun* targets_10_[2];
-    /* usa: 0x0018, jpn: ------ */ Noun* items_18_[2];
-    /* usa: 0x0020, jpn: ------ */ Noun* monsters_20_[2];
-    /* usa: 0x0028, jpn: ------ */ Noun* vocation_28_;
-    /* usa: 0x002c, jpn: ------ */ Noun* reflex_2c_;
-    /* usa: 0x0030, jpn: ------ */ char maybePartySize_30_;
-    /* usa: 0x0031, jpn: ------ */ char maybeNumAlive_31_;
+    /* usa: 0x0000, jpn: ------ */ Noun* actors_[2];
+    /* usa: 0x0008, jpn: ------ */ Noun* actions_[2];
+    /* usa: 0x0010, jpn: ------ */ Noun* targets_[2];
+    /* usa: 0x0018, jpn: ------ */ Noun* items_[2];
+    /* usa: 0x0020, jpn: ------ */ Noun* monsters_[2];
+    /* usa: 0x0028, jpn: ------ */ Noun* vocation_;
+    /* usa: 0x002c, jpn: ------ */ Noun* reflex_;
+    /* usa: 0x0030, jpn: ------ */ char partySize_;
+    /* usa: 0x0031, jpn: ------ */ char numAlivePlayers_;
 #endif
-    /* usa: 0x0034, jpn: 0x0000 */ BGTextUIControl* mainUIElement_34_;
-    /* usa: 0x0038, jpn: 0x0004 */ OBJTextUI* objUI_38_;
-    /* usa: 0x003c, jpn: 0x0008 */ int unknown_3c_;
-    /* usa: 0x0040, jpn: 0x000c */ int unknown_40_;
+    /* usa: 0x0034, jpn: 0x0000 */ BGTextUIControl* bgRenderer_;
+    /* usa: 0x0038, jpn: 0x0004 */ OBJTextUI* objRenderer_;
+    /* usa: 0x003c, jpn: 0x0008 */ int fullSpaceWidth_; // unused in usa
+                                   // optimization to prevent constantly redrawing
+                                   // the same glyph in BG mode, but only used when
+                                   // the cursor is blinking
+    /* usa: 0x0040, jpn: 0x000c */ int firstGlyphToDraw_;
     /* usa: 0x0044, jpn: 0x0010 */ int unknown_44_;
 
 #if defined(usa)
-    /* usa: 0x0048, jpn: ------ */ char* fullMessage_48_;
+    /* usa: 0x0048, jpn: ------ */ char* fullMessage_;
 #elif defined(jpn)
-    /* usa: ------, jpn: 0x0014 */ unsigned short* fullMessage_48_;
+    /* usa: ------, jpn: 0x0014 */ unsigned short* fullMessage_;
 #endif
 
-                                   // up to 0x80 different glyphs can be displayed at once (see the
-                                   // RenderGlyph array below), this stores indices into that array
-                                   // for each character of the message. Shared between speaker and
-                                   // main message
-    /* usa: 0x004c, jpn: 0x0018 */ unsigned short* glyphIndexList_4c_;
+                                   // see AllocateTextGlyphs
+    /* usa: 0x004c, jpn: 0x0018 */ unsigned short* messageGlyphHandles_;
 
 #if defined(usa)
-    /* usa: 0x0050, jpn: 0x001c */ char* currentPageMessage_50_;
+    /* usa: 0x0050, jpn: 0x001c */ char* currentPageMessage_;
     /* usa: 0x0054, jpn: 0x0020 */ char* unknown_54_;
-    /* usa: 0x0058, jpn: 0x0024 */ char* unknown_58_; // accessed as unsigned in 0206b224
+    /* usa: 0x0058, jpn: 0x0024 */ char* unknown_58_; // sometimes accessed as unsigned?
 #elif defined(jpn)
-    /* usa: 0x0050, jpn: 0x001c */ unsigned short* currentPageMessage_50_;
+    /* usa: 0x0050, jpn: 0x001c */ unsigned short* currentPageMessage_;
     /* usa: 0x0054, jpn: 0x0020 */ unsigned short* unknown_54_;
     /* usa: 0x0058, jpn: 0x0024 */ unsigned short* unknown_58_;
 #endif
@@ -303,7 +299,7 @@ public:
 #endif
 
     /* usa: 0x008c, jpn: 0x004c */ void* unknown_8c_; // quest-related
-    /* usa: 0x0090, jpn: 0x0050 */ DialogueOptionManager dialogueOptions_90_; // func_0205c790
+    /* usa: 0x0090, jpn: 0x0050 */ DialogueOptionManager dialogueOptions_;
     /* usa: 0x02c8, jpn: 0x0218 */ int unknown_2c8_;
     /* usa: 0x02cc, jpn: 0x021c */ unsigned char substruct_2cc_[4];
     /* usa: 0x02d0, jpn: 0x0220 */ int cursorObjectsLoadHandle_2d0_;
@@ -347,8 +343,8 @@ public:
     /* usa: 0x0901, jpn: 0x07d1 */ char unknown_901_;
     /* usa: 0x0902, jpn: 0x07d2 */ unsigned char valueWidths_902_[16];
     /* usa: 0x0912, jpn: 0x07e2 */ char voiceSoundEffectTimer_912_; // counts up, when >= 4 subtract 4 and play the sound effect
-    /* usa: 0x0914, jpn: 0x07e4 */ TextBox mainTextBox_914_;
-    /* usa: 0x0930, jpn: 0x0800 */ TextBox speakerTextBox_930_;
+    /* usa: 0x0914, jpn: 0x07e4 */ TextBox mainTextBox_;
+    /* usa: 0x0930, jpn: 0x0800 */ TextBox speakerTextBox_;
     /* usa: 0x094c, jpn: 0x081c */ int unknown_94c_;
     /* usa: 0x0950, jpn: 0x0820 */ int unknown_950_;
     /* usa: 0x0954, jpn: 0x0824 */ int chosenAnswer_954_;
@@ -356,65 +352,69 @@ public:
     /* usa: 0x095c, jpn: 0x082c */ char substructOrArray_95c_[0x20];
     /* usa: 0x097c, jpn: 0x084c */ char substructOrArray_97c_[0x10];
     /* usa: 0x098c, jpn: 0x085c */ int questionType_98c_;
-    /* usa: 0x0990, jpn: 0x0860 */ int centerX_990_;
+    /* usa: 0x0990, jpn: 0x0860 */ int boxCenterX_;
     /* usa: 0x0994, jpn: 0x0864 */ int unknown_994_;
     /* usa: 0x0998, jpn: 0x0868 */ int unknown_998_;
     /* usa: 0x099c, jpn: 0x086c */ int speakerVoiceType_99c_; // 0 = neutral, 1 = male, 2 = female
                                    // should be an enum.
-                                   // 0 = waiting for A (no cursor),
-                                   // 1 = waiting for A (with cursor),
-                                   // 2 = pad wait (this seems identical in practice though?) used by e.g. zoom
+                                   // 0 = waiting for input, then box will close
+                                   // 1 = waiting for input, then message will advance
+                                   // 2 = pad wait (seems identical in practice to 0?) used by e.g. zoom
                                    // 3 = continuation of message from <ADD> tag (used in cutscenes where the)
                                    //     textbox normally disappears in between messages
                                    // 4 = auto-advance (<AUTO=...>),
                                    // 5 = not waiting (written when you respond to a question or when text advances)
                                    // 6 = awaiting yes/no or uke/yame choice
     /* usa: 0x09a0, jpn: 0x0870 */ int pauseType_9a0_;
+                                   // relates to unknown input function at 02045740?
     /* usa: 0x09a4, jpn: 0x0874 */ int gyouParameter_9a4_;
     /* usa: 0x09a8, jpn: 0x0878 */ int fadeFullVisibilityLength_9a8_;
     /* usa: 0x09ac, jpn: 0x087c */ int fadeFullVisibilityTimer_9ac_;
     /* usa: 0x09b0, jpn: 0x0880 */ int fadeRescaledAlpha_9b0_;
     /* usa: 0x09b4, jpn: 0x0884 */ int numGlyphsInUse_9b4_;
-                                   // holds data about glyphs that are used in the current message
-    /* usa: 0x09b8, jpn: 0x0888 */ RenderGlyph glyphs_[0x80];
-                                   // number of times a glyph is used within message
-    /* usa: 0x17b8, jpn: 0x1688 */ unsigned char glyphRefcounts_17b8_[0x80];
-    /* usa: 0x1838, jpn: 0x1708 */ int npcID_1838_;
-    /* usa: 0x183c, jpn: 0x170c */ fix32_t npcPriorRotation_183c_;
-    /* usa: 0x1840, jpn: 0x1710 */ fix32_t turnAngle_1840_;
-    /* usa: 0x1844, jpn: 0x1714 */ fix32_t npcAngleToUse_1844_;
+                                   // see AllocateTextGlyphs
+    /* usa: 0x09b8, jpn: 0x0888 */ RenderGlyph renderGlyphs_[0x80];
+    /* usa: 0x17b8, jpn: 0x1688 */ unsigned char glyphRefcounts_[0x80];
+    /* usa: 0x1838, jpn: 0x1708 */ int npcID_;
+    /* usa: 0x183c, jpn: 0x170c */ fix32_t prevNPCRotation_;
+    /* usa: 0x1840, jpn: 0x1710 */ fix32_t customNPCRotation_; // used by <TURN=...> tag
+    /* usa: 0x1844, jpn: 0x1714 */ fix32_t currentNPCRotation_;
     /* usa: 0x1848, jpn: 0x1718 */ Viewport viewport_;
-    /* usa: 0x1858, jpn: 0x1728 */ int unknown_1858_;
-    /* usa: 0x185c, jpn: 0x172c */ int unknown_185c_;
-    /* usa: 0x1860, jpn: 0x1730 */ int mojiArg1_1860_;
-    /* usa: 0x1864, jpn: 0x1734 */ int mojiArg2_1864_;
-    /* usa: 0x1868, jpn: 0x1738 */ int unknown_1868_;
-    /* usa: 0x186c, jpn: 0x173c */ int waitTimeLengths_186c_[4];
+    /* usa: 0x1858, jpn: 0x1728 */ int textX_;
+    /* usa: 0x185c, jpn: 0x172c */ int textY_;
+                                   // set by <MOJI=H,V>, H unused in usa
+    /* usa: 0x1860, jpn: 0x1730 */ int textHSpacing_;
+    /* usa: 0x1864, jpn: 0x1734 */ int textVSpacing_;
+    /* usa: 0x1868, jpn: 0x1738 */ int verticalScrollAmount_; // see isVerticalScrollInProgress
+                                   // circular queue for lengths of pauses in TIME, PAD_T tags etc
+    /* usa: 0x186c, jpn: 0x173c */ int waitDurationQueue_[4];
     /* usa: 0x187c, jpn: 0x174c */ unsigned short color_187c_;
-    /* usa: 0x187e, jpn: 0x174e */ unsigned short recoveryAmount_187e_; // #HP & MP to restore, usually 999
+    /* usa: 0x187e, jpn: 0x174e */ unsigned short recoveryAmount_; // #HP & MP to restore, usually 999
     /* usa: 0x1880, jpn: 0x1750 */ char partyMemberIndex_1880_;
 
 #if defined(usa)
-    /* usa: 0x1882, jpn: 0x1752 */ unsigned short indexBuffer_1882_[0x40];
-    /* usa: 0x1902, jpn: ------ */ char buffer_1902_[0x40];
+    /* usa: 0x1882, jpn: 0x1752 */ unsigned short speakerName_[0x40]; // allocated string
+    /* usa: 0x1902, jpn: ------ */ char speakerAsciiName_[0x40]; // only used to identify speaker changes
 #elif defined(jpn)
-    /* usa: 0x1882, jpn: 0x1752 */ unsigned short indexBuffer_1882_[0x10];
+    /* usa: 0x1882, jpn: 0x1752 */ unsigned short speakerName_[0x10];
 #endif
 
-    /* usa: 0x1942, jpn: 0x1772 */ unsigned short unknown_1942_;
+    /* usa: 0x1942, jpn: 0x1772 */ unsigned short speakerNameLength_;
 #ifdef usa
-    /* usa: 0x1944, jpn: ------ */ short speakerNameWidth_1944_;
+    /* usa: 0x1944, jpn: ------ */ short speakerNameWidth_;
 #endif
-    /* usa: 0x1946, jpn: 0x1774 */ short unknown_1946_;
+    /* usa: 0x1946, jpn: 0x1774 */ short messageStartOffset_;
     /* usa: 0x1948, jpn: 0x1776 */ short questIndex_1948_;
     /* usa: 0x194a, jpn: 0x1778 */ char voiceVolumeLookup_194a_[4];
+                                   // ST has something to do with casting abilities
+                                   // on party members, but I don't understand it yet
     /* usa: 0x194e, jpn: 0x177c */ char tagSTArray1_194e_[4];
     /* usa: 0x1952, jpn: 0x1780 */ char tagSTArray2_1952_[4];
     /* usa: 0x1956, jpn: 0x1784 */ char tagSTArrayIndex_1956_;
     /* usa: 0x1957, jpn: 0x1785 */ char unknown_1957_;
-    /* usa: 0x1958, jpn: 0x1786 */ char unknown_1958_;
+    /* usa: 0x1958, jpn: 0x1786 */ char closeTimer_;
     /* usa: 0x1959, jpn: 0x1787 */ unsigned char npcReactionSoundTimer_1959_;
-    /* usa: 0x195a, jpn: 0x1788 */ unsigned char unknown_195a_;
+    /* usa: 0x195a, jpn: 0x1788 */ unsigned char fontSize_; // unused in usa version
                                    // 0x2: shadow (used e.g. by pickup text)
                                    // 0x4: text will fade in & out
                                    // --> 0x8: text currently fading in
@@ -429,28 +429,30 @@ public:
     /* usa: 0x195f, jpn: 0x178d */ unsigned char autoRemainingTime_195f_;
     /* usa: 0x1960, jpn: 0x178e */ unsigned char pageTValue_1960_; // time until dialogue advances automatically
     /* usa: 0x1961, jpn: 0x178f */ unsigned char pageTRemainingTime_1961_;
-    /* usa: 0x1962, jpn: 0x1790 */ unsigned char unknown_1962_;
+    /* usa: 0x1962, jpn: 0x1790 */ bool clippingEnabled_; // never set within the class?
     /* usa: 0x1964, jpn: 0x1794 */ ClipWindow clipWindows_[2];
-    /* usa: 0x19ac, jpn: 0x17dc */ char unknown_19ac_;
-    /* usa: 0x19ad, jpn: 0x17dd */ char waitTimeQueueIndex_19ad_;
+    /* usa: 0x19ac, jpn: 0x17dc */ char waitDurationQueueConsumptionIndex_;
+    /* usa: 0x19ad, jpn: 0x17dd */ char waitDurationQueueInsertionIndex_;
     /* usa: 0x19ae, jpn: 0x17de */ char cursorBlinkTimer_19ae_;
     /* usa: 0x19af, jpn: 0x17df */ bool cursorVisibleThisFrame_19af_;
-    /* usa: 0x19b0, jpn: 0x17e0 */ unsigned char unknown_19b0_;
+    /* usa: 0x19b0, jpn: 0x17e0 */ bool isManualTextMode_;
     /* usa: 0x19b1, jpn: 0x17e1 */ unsigned char showWindow_19b1_; // probably bool
-    /* usa: 0x19b2, jpn: 0x17e2 */ unsigned char unknown_19b2_; // if 0, voice sound effects don't activate
+    /* usa: 0x19b2, jpn: 0x17e2 */ bool voiceSfxEnabled_;
     /* usa: 0x19b3, jpn: 0x17e3 */ unsigned char voicePlaybackState_19b3_; // 1 while voice sound effect is playing
-    /* usa: 0x19b4, jpn: 0x17e4 */ unsigned char unknown_19b4_;
-    /* usa: 0x19b5, jpn: 0x17e5 */ char unknown_19b5_;
-    /* usa: 0x19b6, jpn: 0x17e6 */ bool npcTurnInProgress_19b6_;
+                                   // seems to be unused, but if set during 3D text rendering
+                                   // the text will scroll up a line and then continue rendering
+    /* usa: 0x19b4, jpn: 0x17e4 */ bool isVerticalScrollInProgress_;
+    /* usa: 0x19b5, jpn: 0x17e5 */ char unknown_19b5_; // never read
+    /* usa: 0x19b6, jpn: 0x17e6 */ bool isNPCTurning_;
     /* usa: 0x19b7, jpn: 0x17e7 */ unsigned char npcReactionSoundPlaying_19b7_;
-    /* usa: 0x19b8, jpn: 0x17e8 */ unsigned char cenTag_19b8_;
-    /* usa: 0x19b9, jpn: 0x17e9 */ unsigned char unknown_19b9_;
-    /* usa: 0x19ba, jpn: 0x17ea */ unsigned char unknown_19ba_;
-    /* usa: 0x19bb, jpn: 0x17eb */ char skipTag_19bb_;
+    /* usa: 0x19b8, jpn: 0x17e8 */ bool isCentered_;
+    /* usa: 0x19b9, jpn: 0x17e9 */ bool isViewportInUse_;
+    /* usa: 0x19ba, jpn: 0x17ea */ bool isDialogueOptionMenuActive_;
+    /* usa: 0x19bb, jpn: 0x17eb */ char skipTag_19bb_; // never read
     /* usa: 0x19bc, jpn: 0x17ec */ unsigned char unknown_19bc_;
     /* usa: 0x19bd, jpn: 0x17ed */ char unknown_19bd_;
     /* usa: 0x19be, jpn: 0x17ee */ unsigned char unknown_19be_;
-    /* usa: 0x19bf, jpn: 0x17ef */ unsigned char unknown_19bf_;
+    /* usa: 0x19bf, jpn: 0x17ef */ unsigned char acceptLInput_;
     /* usa: 0x19c0, jpn: 0x17f0 */ bool boxShakeActive_19c0_;
     /* usa: 0x19c1, jpn: 0x17f1 */ bool boxShakePending_19c1_;
 #ifdef jpn
@@ -466,27 +468,28 @@ public:
     /* usa: 0x19c9, jpn: 0x17fa */ unsigned char unknown_19c9_;
     /* usa: 0x19ca, jpn: 0x17fb */ bool cursorPresent_19ca_;
     /* usa: 0x19cb, jpn: 0x17fc */ unsigned char unknown_19cb_;
-    /* usa: 0x19cc, jpn: 0x17fd */ unsigned char unknown_19cc_;
-    /* usa: 0x19cd, jpn: 0x17fe */ unsigned char unknown_19cd_;
+    /* usa: 0x19cc, jpn: 0x17fd */ bool isUsingBGRenderer_19cc_;
+    /* usa: 0x19cd, jpn: 0x17fe */ bool bgVRAMClearNeeded_;
 
 #if defined(usa)
+                                     // some kind of render setting but it can never be set
     /* usa: 0x19ce, jpn: 0x17ff.0 */ bool unknown_19ce_;
-    /* usa: 0x19cf, jpn: 0x17ff.1 */ unsigned char unknown_19cf_;
-    /* usa: 0x19d0, jpn: 0x17ff.2 */ unsigned char unknown_19d0_;
-    /* usa: 0x19d1, jpn: 0x17ff.3 */ unsigned char unknown_19d1_;
-    /* usa: 0x19d2, jpn: 0x17ff.4 */ unsigned char unknown_19d2_;
-    /* usa: 0x19d3, jpn: 0x17ff.5 */ unsigned char unknown_19d3_;
+    /* usa: 0x19cf, jpn: 0x17ff.1 */ bool acceptRInput_;
+    /* usa: 0x19d0, jpn: 0x17ff.2 */ bool autoTimerPaused_; // never set
+    /* usa: 0x19d1, jpn: 0x17ff.3 */ bool isClosing_;
+    /* usa: 0x19d2, jpn: 0x17ff.4 */ bool confirmYesNoWithL_; // not accept/decline
+    /* usa: 0x19d3, jpn: 0x17ff.5 */ bool silentPageAdvance_; // pressing A for next page won't play sound effect
 #elif defined(jpn)
     /* usa: 0x19ce, jpn: 0x17ff.0 */ unsigned char unknown_19ce_ : 1;
-    /* usa: 0x19cf, jpn: 0x17ff.1 */ unsigned char unknown_19cf_ : 1;
-    /* usa: 0x19d0, jpn: 0x17ff.2 */ unsigned char unknown_19d0_ : 1;
-    /* usa: 0x19d1, jpn: 0x17ff.3 */ unsigned char unknown_19d1_ : 1;
-    /* usa: 0x19d2, jpn: 0x17ff.4 */ unsigned char unknown_19d2_ : 1;
-    /* usa: 0x19d3, jpn: 0x17ff.5 */ unsigned char unknown_19d3_ : 1;
+    /* usa: 0x19cf, jpn: 0x17ff.1 */ unsigned char acceptRInput_ : 1;
+    /* usa: 0x19d0, jpn: 0x17ff.2 */ unsigned char autoTimerPaused_ : 1;
+    /* usa: 0x19d1, jpn: 0x17ff.3 */ unsigned char isClosing_ : 1;
+    /* usa: 0x19d2, jpn: 0x17ff.4 */ unsigned char confirmYesNoWithL_ : 1;
+    /* usa: 0x19d3, jpn: 0x17ff.5 */ unsigned char silentPageAdvance_ : 1;
 #endif
 
 #ifdef usa
-    /* usa: 0x19d4, jpn: ------ */ char unknown_19d4_;
+    /* usa: 0x19d4, jpn: ------ */ char unknown_19d4_; // only written once
                                    // Q: does this count for a group of enemies too?
                                    // I couldn't find any uses of the <IF_TARGET_PARTY> tag anywhere...
     /* usa: 0x19d5, jpn: ------ */ bool targetIsParty_19d5_;
@@ -508,106 +511,74 @@ public:
     int AcquireGlyphVRAM(unsigned char* bitfield, unsigned int numBytes);
     void ReleaseGlyphVRAM(unsigned char* bitfield, int idx);
 
-    // usa: func_02042b10
-    // sets the pointer in substruct_19e0 at offset 0x440
     void SetActiveTextBox(TextBox*);
-    // usa: func_02042b1c
     void RevertActiveTextBox();
 
-    // usa: func_02042b30
     void SetTextureArena(TextureArena*);
 
-    // usa: func_02042b3c
     // configure text to display like when acquiring an item in overworld /
     // using whistle/vanish etc
     void ConfigureForOverworldMessage();
 
-    // usa: func_02042b98
     void ConfigureMainTextBox(int x, int y, int width, int height);
 
-    // usa: func_02042c68
     // seems to be called once at startup, once at title screen and
     // once after loading a save
     void Initialize();
 
-    // usa: func_02043000
     // called when resetting after a quicksave, getting past the splash screens
     // and after completing initial character creation
     void Destroy();
 
-    // usa: func_02043040
     void DestroyRenderGlyphs();
-    // usa: func_020430b0
     // also clears some bools and NPC data
     void ResetBoxes();
 
-    // usa: func_02043124
     // clears BG layers 1,2,3 and hides layers 2 & 3
     void ResetTextBGLayers();
 
-    // usa: func_02043204
     void Cleanup();
-
-    // usa: func_02043224
     void Close();
 
-    // usa: func_020432c4
     void InitializeRenderGlyphs();
-
-    // usa: func_02043368
     void LoadCursorGraphics();
 
-    // usa: func_0204359c
     void UpdatePendingMessages(unsigned int minTicks);
 
-    // usa: func_020439b0
     void RefreshGraphics(bool arg);
 
-    // usa: func_020440a4
     void CreateTextBoxGraphics();
-    // usa: func_020440b8
     // the data isn't used, it's reached from GetFileFromNARCInMemory
     void LoadTextBoxGraphics(SafeAllocator* alloc, const void* data);
 
-    // usa: func_020440cc
     // checks input etc to determine whether to advance, then does so accordingly.
-    // returns true on message advance
+    // returns true if the text box is to close
     bool TryAdvanceMessage();
 
-    // usa: func_02044420
+#ifdef usa
     int GetControlWordNumExtraWords(const void* text) const;
-
-    // usa: func_02044494
-    // identical to func_0206ac6c, might take unsigned short* instead?
     bool IsNextCharacterControlAlt(const void* text) const;
+#endif
 
-    // usa: func_020444bc
     void ResumeTextScroll();
 
-    // usa: func_020444d4
     void Update(unsigned int numTicks);
-
-    // usa: func_020444e0
     void Draw();
 
-    // usa: func_02044530
     void DrawDialogueOptions(bool use2D);
-    // usa: func_0204459c
     void DrawBlinkingCursor(bool use2D);
-    // usa: func_02044830
+
     void GetLineCenteringOffsets(int* outXs, int* outYs) const;
 
-    // usa: func_0204483c
     // replaces TIME, RECT, WIN, CEN, MOJI and SKIP tags as well as newlines
-    // with control characters
+    // with control characters. In jpn version it also handles GYOU, COLOR
+    // and X, Y, XY, W, H, WH, and replaces ascii a-z A-Z 0-9 with shift-JIS
+    // equivalents
     void ConvertFormatTagsAndSpecialCharacters(const char* in, char* out);
 
-    // usa: func_020449a4
-    // process modifiers like <CEN> at the start of some text and return
-    // a pointer past these
+    // called by ConvertFormatTagsAndSpecialCharacters
     const char* HandleImmediateBoxTags(const char* in);
 
-    // usa: func_02044c74
     void ClearBGRenderer(BGTextUIControl* element);
 
     // privately called by ShowMessage() if pause mode == 3
@@ -619,36 +590,36 @@ public:
     void ShowMessage(const char* msg, int graphicsMode);
 #endif
 
-    // usa: func_020455f8
     void PlayVoiceSoundEffect();
-    // usa: func_02045688
     void StopVoiceSoundEffect();
-    // usa: func_020456d0
     void UpdateCursorBlink();
 
-    // usa: func_02045740
     void HandleUnknownInput_02045740();
 
-    // usa: func_020457e0
     int GetChosenAnswer() const;
-    // usa: func_020457e8
+
+#ifdef usa
     void RecordWaitTimeValue(int value);
-    // usa: func_02045824
-    // slot == -1 to save to all 4 slots
+#endif
     void RecordWaitTimeValue(int value, int slot);
 
     
 #if defined(usa)
-    int LoadNewGlyph(unsigned char glyphIndex, const VarWidthGlyph* glyph, unsigned char fontIndex);
-    int GetGlyphIndex(const VarWidthGlyph* glyph);
+    int AllocateTextGlyph(unsigned char glyphIndex, const VarWidthGlyph* glyph, unsigned char fontID);
+    // see AllocateTextGlyphs
+    int GetAllocatedGlyphHandle(const VarWidthGlyph* glyph);
 #elif defined(jpn)
     // jpnGlyphIndex should be the index of 'text' within the monospace font of the
     // specified size. Why the function asks for both instead of just computing one
     // from the other is beyond me
-    int LoadNewGlyph(const char* text, int jpnGlyphIndex, unsigned char fontSize);
-    int GetGlyphIndex(const char* text, int fontSize);
+    int AllocateTextGlyph(const char* text, int jpnGlyphIndex, unsigned char fontSize);
+    // see AllocateTextGlyphs
+    int GetAllocatedGlyphHandle(const char* text, int fontSize);
 #endif
-    void ReleaseAllGlyphs();
+    // enter 'manual text mode', where there is no text box and you instead 
+    // allocate glyphs and draw them manually (see AllocateTextGlyphs and
+    // DrawAllocatedText). Used in the equipment menu to render item slots
+    void EnterManualTextMode();
 
     
 #if defined(usa)
@@ -659,16 +630,16 @@ public:
     // of u16s ('words') which are either handles for glyphs (indices into the
     // RenderGlyph allocation array) or control characters.
     // returns the number of words written
-    unsigned short AllocateTextGlyphs(const char* text, unsigned short* outWords, unsigned char fontIndex);
+    unsigned short AllocateTextGlyphs(const char* text, unsigned short* outWords, unsigned char fontID);
     // see AllocateTextGlyphs
-    int MeasureAllocatedText(const unsigned short* words, int numWords, unsigned char fontIndex);
+    int MeasureAllocatedText(const unsigned short* words, int numWords, unsigned char fontID);
     // see AllocateTextGlyphs for a description of allocated text.
     // args 5 and 6 are unused and probably remnants from jpn version.
     // In 2D mode only white and green text is supported, and if you repeat
     // the first character 10 times the function will return early. This is also
     // probably a remnant from jpn version, but even there it makes no sense...
     void DrawAllocatedText(const unsigned short* words, int x, int y, unsigned short color,
-        int, int, bool use2D, unsigned char fontIndex, int lineSpacing);
+        int, int, bool use2D, unsigned char fontID, int lineSpacing);
     // see AllocateTextGlyphs
     void FreeTextGlyphs(unsigned short* words, int len);
 #elif defined(jpn)
@@ -692,41 +663,28 @@ public:
     void FreeTextGlyphs(int fontSize, unsigned short* words, int len);
 #endif
     
-    // usa: func_02046380
     void ClearCachedData();
 
-    // usa: func_020464dc
     void StorePartyMemberIndex(char idx);
-    // usa: func_020464e8
     void StoreMapSectionString(int section, const char* str);
-    // usa: func_02046404
     void StoreActorString(const char* str);
-    // usa: func_02046520
     void StoreSelString(const char* str);
-    // usa: func_0204653c
     void StoreTargetString(const char* str);
-    // usa: func_02046558
     void StoreActionString(const char* str);
 #ifdef jpn
     void StoreCombatTextNumber(int number);
 #endif
-    // usa: func_02046574
     void StoreCustomString(int index, const char* str);
-    // usa: func_020465c0
     void StoreCustomValue(int index, int value);
-    // usa: func_020465d8
     void SetValueAlignment(int index, int alignment);
-    // usa: func_020465f0
-    void SetValueWidth(int index, int width);
+    void SetValueLength(int index, int length);
+
 #if defined(usa)
-    // usa: func_02046608
     void ProcessMarkup(int unused, const char* input, char* output, int boxWidth, int margin, unsigned char fontIndex);
 #elif defined(jpn)
-    // jpn: func_020474a8
     void ProcessMarkup(int fontSize, const char* input, char* output);
     int GetNumberLength(int n);
 #endif
-    // usa: func_020466c8
     void SetObjRenderer(OBJTextUI* ui);
 
 ///////////////////////// Text2.cpp ////////////////////////////////

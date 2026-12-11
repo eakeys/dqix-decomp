@@ -5,10 +5,10 @@
 
 struct Viewport
 {
-    int left;
-    int top;
-    int right;
-    int bottom;
+    /* 0x00 */ int left;
+    /* 0x04 */ int top;
+    /* 0x08 */ int right;
+    /* 0x0c */ int bottom;
 
     void Set(int l, int t, int r, int b)
     {

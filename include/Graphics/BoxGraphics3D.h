@@ -47,10 +47,11 @@ public:
     // emitted at 0204c2c4 (usa) / 020432fc (jpn)
     inline void SetBoxPosition(short x, short y)
     {
-        if (activeBox_ == NULL)
-            return;
-        activeBox_->x = x;
-        activeBox_->y = y;
+        if (activeBox_ != NULL)
+        {
+            activeBox_->x = x;
+            activeBox_->y = y;
+        }
     }
 
     // not emitted?
@@ -66,18 +67,18 @@ public:
     // emitted at 02042c3c (usa) / 02043314 (jpn)
     inline void SetBoxSize(short w, short h)
     {
-        if (activeBox_ == NULL)
-            return;
-        activeBox_->width = w;
-        activeBox_->height = h;
+        if (activeBox_ != NULL)
+        {
+            activeBox_->width = w;
+            activeBox_->height = h;
+        }
     }
 
     // emitted at 02043110 (usa) / 02043884 (jpn)
     inline void ResetBoxStatus()
     {
-        if (activeBox_ == NULL)
-            return;
-        activeBox_->status = 0;
+        if (activeBox_ != NULL)
+            activeBox_->status = 0;
     }
 
     // emitted at 0205cd6c (usa) / 0205e09c (jpn)
@@ -89,7 +90,7 @@ public:
     }
 
     // emitted at 0205ce28 (usa) / 0205e158 (jpn)
-    inline CBool IsBoxHidden() const
+    inline CBool IsBoxHidden()
     {
         if (activeBox_ != NULL)
             return activeBox_->status == 0;

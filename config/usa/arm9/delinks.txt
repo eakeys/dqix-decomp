@@ -534,3 +534,7 @@ src/Resource/GameStrings.cpp:
     complete
     .text start:0x020e5058 end:0x020e51fc
     .data start:0x020f2dd4 end:0x020f2e20
+
+src/Resource/NounList.cpp:
+    .text start:0x020e51fc end:0x020e5920
+    .data start:0x020f2e20 end:0x020f2e2c

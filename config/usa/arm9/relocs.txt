@@ -26548,7 +26548,7 @@ from:0x020e55d4 kind:arm_call to:0x02003ce8 module:main
 from:0x020e55e0 kind:arm_call to:0x0200423c module:main
 from:0x020e55f0 kind:arm_call to:0x02003f28 module:main
 from:0x020e55fc kind:load to:0x020f2e20 module:main
-from:0x020e5600 kind:load to:0x020f2e25 module:main
+from:0x020e5600 kind:load to:0x020f2e20 add:0x5 module:main
 from:0x020e563c kind:arm_call to:0x02001a40 module:main
 from:0x020e5644 kind:arm_call to:0x020e544c module:main
 from:0x020e5668 kind:arm_call to:0x02032544 module:main

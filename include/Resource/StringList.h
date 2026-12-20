@@ -1,115 +1,7 @@
 #pragma once
 
-#include <std_library_functions.h>
 #include "../Memory/SafeAllocator.h"
-
-template<class EntryType>
-class NAT
-{
-public:
-    typedef int (*Predicate)(const EntryType*);
-    typedef int (*Visitor)(NAT<EntryType>*, EntryType*);
-
-    struct Header
-    {
-        uint32_t numEntries_ : 12;
-        uint32_t stringSectionSize_ : 19;
-        uint32_t initialized_ : 1;
-    };
-
-    Header header_;
-    EntryType* entries_;
-    char* stringData_;
-
-    int GetNumEntries() const { return header_.numEntries_; }
-    int SetNumEntries(int to) { header_.numEntries_ = to; }
-    int GetTableSize()
-    {
-        if (ALWAYS_FALSE())
-            return 0;
-        int numEntries = header_.numEntries_;
-        return numEntries * sizeof(EntryType);
-    }
-    int GetStringSectionSize() const { return header_.stringSectionSize_; }
-    CBool IsInitialized() const { return header_.initialized_; }
-    void MarkInitialized() { header_.initialized_ = true; }
-
-    char* FixStringPointer(const char* initial, char* fallback)
-    {
-        char* ret = fallback;
-        bool useFallback = true;
-        int offset = initial - (char*)NULL;
-        
-        if (offset != -1 && stringData_ != NULL)
-            useFallback = false;
-
-        if (!useFallback)
-            ret = stringData_ + offset;
-        return ret;
-    }
-
-    bool ForEach(Visitor proc)
-    {
-        if (entries_ == NULL || GetNumEntries() == 0 || proc == NULL)
-        return false;
-        int numEntries = GetNumEntries();
-        EntryType* loopEntry = entries_;
-        for (int i = 0; i < numEntries; i++, loopEntry++)
-        {
-            proc(this, loopEntry);
-        }
-        return true;
-    }
-    // set up tableData and stringData pointers to point into the
-    // specified data (without making a copy).
-    // writes the initialized bit to the provided data - definitely not const!
-    bool Prepare(void* data, bool* useless, Visitor visitor)
-    {
-        *useless = false;
-        if (data == NULL)
-            return false;
-        memcpy(&header_, data, 4);
-        entries_ = (EntryType*)((char*)data + 4);
-        int stringOffset = GetTableSize() + 4;
-        stringData_ = (char*)data + stringOffset;
-        if (IsInitialized())
-        {
-            *useless = true;
-            return true;
-        }
-        ForEach(visitor);
-        MarkInitialized();
-        ((NAT<EntryType>*)data)->MarkInitialized();
-        return true;
-    }
-
-    const EntryType* BinarySearch(int target, Predicate pred) const
-    {
-        EntryType* entries = entries_;
-
-        if (entries == NULL || pred == NULL)
-            return NULL;
-        if (GetNumEntries() == 0)
-            return NULL;
-        
-        int searchMin = 0;
-        int searchMax = GetNumEntries() - 1;
-        while (searchMin <= searchMax)
-        {
-            int candidateIndex = searchMin + ((searchMax - searchMin + 1) >> 1);
-            EntryType* candidateEntry = &entries[candidateIndex];
-            int outcome = pred(candidateEntry);
-            if (outcome == target)
-                return candidateEntry;
-            else if (outcome > target)
-                searchMax = candidateIndex - 1;
-            else
-                searchMin = candidateIndex + 1;
-        }
-
-        return NULL;
-    }
-};
+#include "NAT.h"
 
 // sizeof == 0x18
 // instances exist at 02153694, 021536ac (usa)
@@ -120,20 +12,20 @@ class StringList
 public:
     struct TableEntry
     {
-        short index;
+        short id;
         const char* string;
     };
 
-    typedef NAT<TableEntry> StringListNAT;
+    typedef NAT<TableEntry> NATBase;
 
     typedef int (*Predicate)(const TableEntry*);
-    typedef int (*Visitor)(StringListNAT*, TableEntry*);
+    typedef int (*Visitor)(NATBase*, TableEntry*);
     
-    NAT<TableEntry> natData_0_;
-    short targetIndex_c_;
-    short unknown_e_;
-    int taskID_10_;
-    SafeAllocator* allocator_14_;    
+    /* 0x00 */ NAT<TableEntry> natBase_;
+    /* 0x0c */ short targetID_;
+    /* 0x0e */ short unknown_e_;
+    /* 0x10 */ int loaderTaskID_;
+    /* 0x14 */ SafeAllocator* allocator_;    
 
 public:
     StringList();
@@ -141,7 +33,7 @@ public:
     void Reset();
     void Destroy();
 
-    bool LoadFromFileEXT(SafeAllocator* alloc, const char* filename, const char* innerFilename,
+    void LoadFromFileEXT(SafeAllocator* alloc, const char* filename, const char* innerFilename,
         short fileNumber, short target);
     // to load from a gp2, pass (gp2, file in gp2)
     // to load directly from a nat, pass (nat, NULL)
@@ -170,7 +62,7 @@ public:
     const char* GetString(int idx) const;
     // jpn-exclusive
     char* GetAndCopyString(char* buffer, int idx) const;
-    
+
 };
 
 char* GetStringFromNAT(char* buffer, void* nat, unsigned int natLength, int idx);

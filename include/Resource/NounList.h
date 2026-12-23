@@ -32,6 +32,6 @@ public:
 };
 
 Noun* GetNounFromListFile(Noun* noun, const char* file, short id, bool unknown,
-    bool lock, const char* innerFile);
+    bool lock, const char* archiveName);
 
 #endif

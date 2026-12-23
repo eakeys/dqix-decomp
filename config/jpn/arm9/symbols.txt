@@ -5729,9 +5729,9 @@ func_020de5c4 kind:function(arm,size=0x64) addr:0x020de5c4
 func_020de628 kind:function(arm,size=0x78) addr:0x020de628
 func_020de6a0 kind:function(arm,size=0xa8) addr:0x020de6a0
 func_020de748 kind:function(arm,size=0x220) addr:0x020de748
-func_020de968 kind:function(arm,size=0x64) addr:0x020de968
-func_020de9cc kind:function(arm,size=0x68) addr:0x020de9cc
-func_020dea34 kind:function(arm,size=0x64) addr:0x020dea34
+_Z11GetItemNamesPc kind:function(arm,size=0x64) addr:0x020de968
+_Z18GetItemDescriptioniPc kind:function(arm,size=0x68) addr:0x020de9cc
+_Z26GetSpellAbilityDescriptioniPc kind:function(arm,size=0x64) addr:0x020dea34
 func_020dea98 kind:function(arm,size=0x38) addr:0x020dea98
 func_020dead0 kind:function(arm,size=0x48) addr:0x020dead0
 func_020deb18 kind:function(arm,size=0x64) addr:0x020deb18
@@ -7175,8 +7175,7 @@ data_020f2b25 kind:data(any) addr:0x020f2b25
 data_020f2b36 kind:data(any) addr:0x020f2b36
 data_020f2b48 kind:data(any) addr:0x020f2b48
 data_020f2b4f kind:data(any) addr:0x020f2b4f
-data_020f2b6c kind:data(any) addr:0x020f2b6c
-data_020f2b82 kind:data(any) addr:0x020f2b82
+@stringBase0 kind:data(byte[0x2a]) addr:0x020f2b6c local
 data_020f2b98 kind:data(any) addr:0x020f2b98
 data_020f2bb0 kind:data(any) addr:0x020f2bb0
 data_020f2bc8 kind:data(any) addr:0x020f2bc8

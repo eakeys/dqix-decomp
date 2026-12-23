@@ -25571,7 +25571,7 @@ from:0x020dea30 kind:load to:0x020f2ca0 module:main
 from:0x020dea64 kind:arm_call to:0x020e1800 module:main
 from:0x020dea6c kind:arm_call to:0x020e1814 module:main
 from:0x020dea88 kind:arm_call to:0x020e2168 module:main
-from:0x020dea94 kind:load to:0x020f2b82 module:main
+from:0x020dea94 kind:load to:0x020f2b6c add:0x16 module:main
 from:0x020deacc kind:load to:0x020ee854 module:main
 from:0x020deadc kind:arm_call to:0x0200f25c module:main
 from:0x020deae4 kind:arm_call to:0x0200fd78 module:main

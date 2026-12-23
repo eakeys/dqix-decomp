@@ -78,9 +78,6 @@ extern "C"
     // alternative strlen implementation
     int func_020d4a54(const char*);
 
-    // get name of item?
-    void func_020de968(short itemID, char* outName);
-
     void func_ov017_0218c1e0(int, char);
     void func_ov017_0218c218(char);
     // heal the party?
@@ -1958,7 +1955,7 @@ void TextManager::SubstituteVariableTags(int argFontSize, const char* input, cha
                 input += 13;
                 GameState* gs = GameState::GetInstance();
                 char itemName[0x30] = {0};
-                func_020de968(*(short*)((intptr_t)gs + 0x6f9c), itemName);
+                GetItemName(*(short*)((intptr_t)gs + 0x6f9c), itemName);
                 if (func_020d4a54(itemName) != 0)
                     output += sprintf(output, itemName);
             }

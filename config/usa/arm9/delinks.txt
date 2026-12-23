@@ -508,6 +508,11 @@ src/Graphics/VRAMStaging.cpp:
     .text start:0x020dc07c end:0x020dc214
     .bss start:0x0214e5e4 end:0x02153628
 
+src/Resource/ItemAbilityStrings.cpp:
+    complete
+    .text start:0x020dcf7c end:0x020dd11c
+    .data start:0x020f296c end:0x020f29dc
+
 src/Resource/StringList.cpp:
     complete
     .text start:0x020dfbd4 end:0x020e063c

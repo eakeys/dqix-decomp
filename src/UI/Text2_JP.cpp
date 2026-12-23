@@ -26,8 +26,6 @@ extern "C"
     int func_0200ff0c(GameState*); // get party leader index
     void* func_0200ff18(GameState*);
     void* func_0200ff54(GameState*);
-    // get party data struct?
-    unsigned char* func_02010684(GameState*);
     void func_02010690(GameState*, int, int*, unsigned int*);
     void func_020106ec(GameState*, PartyMember**, unsigned int*);
 
@@ -2590,9 +2588,9 @@ void TextManager::SubstituteGeneralTags(char* input, char* output)
                 // from testing IF_SNPC is something like 'supporting NPC', 
                 // it's true when you have an NPC companion (multiplayer companions
                 // don't count, not sure about Ivor). So like opposite of international IF_SOLO
-                unsigned char* partyInfo = func_02010684(GameState::GetInstance());
+                PartyState* partyState = GameState::GetInstance()->GetPartyState();
                 readCursor += 9;
-                if (partyInfo[0xf7c] > 1)
+                if (partyState->partySize_ > 1)
                     isSupportingNPCPresent = true;
                 else
                 {

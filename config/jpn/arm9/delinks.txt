@@ -17,6 +17,10 @@ src/GameState/GameTime.cpp:
     complete
     .text start:0x0200ffac end:0x02010224
 
+src/GameState/GetPartyState.cpp:
+    complete
+    .text start:0x02010684 end:0x02010690
+
 src/Grotto/Main/GrottoNameDataFile.cpp:
     complete
     .text start:0x020113b4 end:0x020113cc

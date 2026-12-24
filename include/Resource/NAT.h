@@ -51,7 +51,7 @@ public:
     bool ForEach(Visitor proc)
     {
         if (entries_ == NULL || GetNumEntries() == 0 || proc == NULL)
-        return false;
+            return false;
         int numEntries = GetNumEntries();
         EntryType* loopEntry = entries_;
         for (int i = 0; i < numEntries; i++, loopEntry++)

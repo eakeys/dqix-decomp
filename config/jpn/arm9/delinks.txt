@@ -226,6 +226,10 @@ src/Grotto/Main/FloorMap.cpp:
     complete
     .text start:0x02092f64 end:0x02093394
 
+src/GameState/InventoryBag.cpp:
+    complete
+    .text start:0x020a26b4 end:0x020a2984
+
 src/Grotto/Main/TreasureMapDataStructs.cpp:
     complete
     .text start:0x020a5770 end:0x020a5c20

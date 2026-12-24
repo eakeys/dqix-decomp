@@ -227,14 +227,18 @@ src/Grotto/Main/FloorMap.cpp:
     complete
     .text start:0x02092644 end:0x02092a74
 
+src/GameState/InventoryBag.cpp:
+    complete
+    .text start:0x020a093c end:0x020a0c0c
+
 src/Grotto/Main/TreasureMapDataStructs.cpp:
     complete
     .text start:0x020a3a34 end:0x020a3ee4
 
 src/Grotto/Main/DetailedTreasureMapData.cpp:
     complete
-    .rodata start:0x020e9038 end:0x020e9074
     .text start:0x020a3ee4 end:0x020a425c
+    .rodata start:0x020e9038 end:0x020e9074
 
 src/Grotto/Main/LegacyBossMapData.cpp:
     complete

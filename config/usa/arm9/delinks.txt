@@ -211,6 +211,10 @@ src/Graphics/Model3D.cpp:
     complete
     .text start:0x0207e264 end:0x0207ed1c
 
+src/GameState/PartyMemberStats.cpp:
+    complete
+    .text start:0x02083834 end:0x020839dc
+
 src/Grotto/Main/ActiveGrottoClass.cpp:
     complete
     .text start:0x0208fe68 end:0x02090294

@@ -198,6 +198,10 @@ src/World/LootableContainer.cpp:
     .text start:0x0207c88c end:0x0207d07c
     .data start:0x020f0fe0 end:0x020f1050
 
+src/GameState/EquipmentBag.cpp:
+    complete
+    .text start:0x0207d090 end:0x0207da20
+
 src/Graphics/TextureArena.cpp:
     complete
     .text start:0x0207ebc8 end:0x0207ede0
@@ -213,6 +217,10 @@ src/Graphics/Model3D.cpp:
 src/GameState/PartyMemberStats.cpp:
     complete
     .text start:0x0208413c end:0x020842e4
+
+src/GameState/PartyState.cpp:
+    complete
+    .text start:0x02087514 end:0x02087770
 
 src/Grotto/Main/ActiveGrottoClass.cpp:
     complete

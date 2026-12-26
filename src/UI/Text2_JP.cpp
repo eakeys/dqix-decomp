@@ -1814,18 +1814,9 @@ void TextManager::SubstituteVariableTags(int argFontSize, const char* input, cha
                 PartyMember* member = (PartyMember*)GameState::GetInstance()->GetObject100(partyMemberIndex_);
                 if (member != NULL)
                 {
-                    intptr_t intptr_foo = (intptr_t)member->partyMemberStats_ + 0x294;
-                    struct Foo { 
-                        char unk_0[4];
-                        const char* weaponName;
-                        unsigned int thing_we_care_about : 4;
-                        char unk_c[0xc];
-                        short other_thing_we_care_about;
-                    } *pFoo = (Foo*)intptr_foo;
-                    if (pFoo != NULL && pFoo->other_thing_we_care_about > 0 && pFoo->thing_we_care_about == 0)
-                    {
-                        output += sprintf(output, pFoo->weaponName);
-                    }
+                    EquippedWeaponData* weaponData = &member->partyMemberStats_->weaponData_;
+                    if (weaponData != NULL && weaponData->weaponID > 0 && weaponData->unknown_8_0 == 0)
+                        output += sprintf(output, weaponData->name);
                 }
             }
             else if (memcmp(input, "[ACTER", 6) == 0) // [sic]

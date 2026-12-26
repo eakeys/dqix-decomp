@@ -1,6 +1,7 @@
 #pragma once
 
 #include "InventoryBag.h"
+#include "EquipmentBag.h"
 
 // sizeof >= 0x2c98.
 // Initialized by func_0208660c (usa), seems to handle
@@ -12,7 +13,7 @@ public:
     /* 0x000c */ short everydayItemIDs_[152];
     /* 0x013c */ char everydayItemCounts_[152];
 
-    /* 0x01d4 */ char unk_1d4[0xe04 - 0x1d4];
+    /* 0x01d4 */ EquipmentBag equipment_;
 
     /* 0x0e04 */ InventoryBag importantItems_;
     /* 0x0e10 */ short importantItemIDs_[94];
@@ -23,4 +24,17 @@ public:
     /* 0x0f78 */ unsigned char partyObjectIndices_[4];
     /* 0x0f7c */ unsigned char partySize_;
     /* 0x0f7d */ char unk_f7d[0x2c98 - 0xf7d];
+
+public:
+    short GetItemCount(short itemID) const;
+    // 0, 1, 2, 3 = player held items
+    // 4 = everyday items, 5 = equipment, 6 = important items
+    short GetItemCountWithin(int inventoryID, short itemID) const;
+
+    // count across party members (not the bag)
+    short GetTotalNumHeldItems() const;
+    // remove an item from the bag, or failing that, a party 
+    // member's held items. Returns true on success. (Used for
+    // e.g. alchemy or handing items over for a quest)
+    bool RemoveItem(short itemID);
 };

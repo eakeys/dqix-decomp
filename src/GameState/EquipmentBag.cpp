@@ -4,20 +4,8 @@
 #include "GameState/GameState.h"
 
 #ifdef jpn
-#define data_020e89fc data_020e8b10
-#define data_020e8a04 data_020e8b18
-#define data_020e8a14 data_020e8b28
-#define data_020e8a24 data_020e8b38
-#define data_020e8a34 data_020e8b48
-
 #define func_02054000 func_02055378
 #endif
-
-extern const unsigned char data_020e89fc[8];
-extern const short data_020e8a04[8];
-extern const short data_020e8a14[8];
-extern const short data_020e8a24[8];
-extern const short data_020e8a34[12];
 
 extern "C"
 {
@@ -44,9 +32,21 @@ void EquipmentBag::Reset()
     pCountArrays_[6] = footCounts_;
     pCountArrays_[7] = accessoryCounts_;
 
+    static const short fixedCapacityLookup[] =
+    {
+        EQUIPMENTBAG_CAPACITY_WEAPON,
+        EQUIPMENTBAG_CAPACITY_SHIELD,
+        EQUIPMENTBAG_CAPACITY_TORSO,
+        EQUIPMENTBAG_CAPACITY_LEGS,
+        EQUIPMENTBAG_CAPACITY_HEAD ,
+        EQUIPMENTBAG_CAPACITY_ARMS,
+        EQUIPMENTBAG_CAPACITY_FEET,
+        EQUIPMENTBAG_CAPACITY_ACCESSORY,
+    };
+
     for (int i = 0; i < 8; i++)
     {
-        capacities_[i] = data_020e8a24[i];
+        capacities_[i] = fixedCapacityLookup[i];
         bagIndices_[i] = i;
     }
 
@@ -289,11 +289,23 @@ char EquipmentBag::GetItemCount(short id, unsigned int bag) const
         }
     }
 
+    static const short fixedCapacityLookup[] =
+    {
+        EQUIPMENTBAG_CAPACITY_WEAPON,
+        EQUIPMENTBAG_CAPACITY_SHIELD,
+        EQUIPMENTBAG_CAPACITY_TORSO,
+        EQUIPMENTBAG_CAPACITY_LEGS,
+        EQUIPMENTBAG_CAPACITY_HEAD ,
+        EQUIPMENTBAG_CAPACITY_ARMS,
+        EQUIPMENTBAG_CAPACITY_FEET,
+        EQUIPMENTBAG_CAPACITY_ACCESSORY,
+    };
+
     if (bagSlot < 0)
     {
         for (int loopBag = 0; loopBag < 8; loopBag++)
         {
-            short capacity = data_020e8a14[loopBag];
+            short capacity = fixedCapacityLookup[loopBag];
             const short* pIDs = pIDArrays_[loopBag];
             for (int i = 0; i < capacity; i++)
             {
@@ -304,7 +316,7 @@ char EquipmentBag::GetItemCount(short id, unsigned int bag) const
     }
     else
     {
-        short capacity = data_020e8a14[bagSlot];
+        short capacity = fixedCapacityLookup[bagSlot];
         const short* pIDs = pIDArrays_[bagSlot];
         for (int i = 0; i < capacity; i++)
         {
@@ -334,7 +346,19 @@ bool EquipmentBag::RemoveItem(short id, unsigned int bag)
     {
         for (int loopBag = 0; loopBag < 8; loopBag++)
         {
-            short capacity = data_020e8a04[loopBag];
+            static const short fixedCapacityLookup[] =
+            {
+                EQUIPMENTBAG_CAPACITY_WEAPON,
+                EQUIPMENTBAG_CAPACITY_SHIELD,
+                EQUIPMENTBAG_CAPACITY_TORSO,
+                EQUIPMENTBAG_CAPACITY_LEGS,
+                EQUIPMENTBAG_CAPACITY_HEAD ,
+                EQUIPMENTBAG_CAPACITY_ARMS,
+                EQUIPMENTBAG_CAPACITY_FEET,
+                EQUIPMENTBAG_CAPACITY_ACCESSORY,
+            };
+
+            short capacity = fixedCapacityLookup[loopBag];
             short* pIDs = pIDArrays_[loopBag];
             for (int i = 0; i < capacity; i++)
             {
@@ -370,7 +394,14 @@ bool EquipmentBag::GetAvailableWeapons(int memberID, int type, short* outIDs, sh
         currentWeaponID = weaponData->weaponID;
 
     short numValid = 0;
-    short targetTypeBaseID = data_020e8a34[type];
+
+    static const short weaponTypeBases[] = 
+    {
+        20000, 20500, 19000, 20400, 20300, 20600,
+        20800, 20100, 20200, 19100, 20700, 20900
+    };
+
+    short targetTypeBaseID = weaponTypeBases[type];
 
     if (currentWeaponID > 0)
     {
@@ -404,7 +435,11 @@ bool EquipmentBag::GetAvailableWeapons(int memberID, int type, short* outIDs, sh
 
 unsigned char EquipmentBag::TypeIndexToStorageIndex(unsigned int n)
 {
-    return data_020e89fc[n];
+    static const unsigned char indexLookup[8] =
+    {
+        0, 1, 4, 2, 5, 3, 6, 7
+    };
+    return indexLookup[n];
 }
 
 short EquipmentBag::FindItem(short id, unsigned int bag) const 

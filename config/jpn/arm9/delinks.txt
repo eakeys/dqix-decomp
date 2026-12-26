@@ -201,6 +201,7 @@ src/World/LootableContainer.cpp:
 src/GameState/EquipmentBag.cpp:
     complete
     .text start:0x0207d090 end:0x0207da20
+    .rodata start:0x020e8b10 end:0x020e8b60
 
 src/Graphics/TextureArena.cpp:
     complete

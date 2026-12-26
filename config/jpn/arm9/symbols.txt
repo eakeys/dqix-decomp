@@ -6219,11 +6219,11 @@ data_020e8a0c kind:data(any) addr:0x020e8a0c
 data_020e8a34 kind:data(any) addr:0x020e8a34
 data_020e8a40 kind:data(any) addr:0x020e8a40
 data_020e8aa8 kind:data(any) addr:0x020e8aa8
-data_020e8b10 kind:data(any) addr:0x020e8b10
-data_020e8b18 kind:data(any) addr:0x020e8b18
-data_020e8b28 kind:data(any) addr:0x020e8b28
-data_020e8b38 kind:data(any) addr:0x020e8b38
-data_020e8b48 kind:data(any) addr:0x020e8b48
+indexLookup$1236 kind:data(any) addr:0x020e8b10 local
+fixedCapacityLookup$1166 kind:data(any) addr:0x020e8b18 local
+fixedCapacityLookup$1112 kind:data(any) addr:0x020e8b28 local
+fixedCapacityLookup$859 kind:data(any) addr:0x020e8b38 local
+weaponTypeBases$1204 kind:data(any) addr:0x020e8b48 local
 data_020e8b60 kind:data(any) addr:0x020e8b60
 data_020e8b68 kind:data(any) addr:0x020e8b68
 data_020e8b98 kind:data(any) addr:0x020e8b98

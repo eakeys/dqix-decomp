@@ -58,6 +58,8 @@ typedef Vector2i Vector2fix;
 typedef Vector3i Vector3fix;
 typedef Vector3s Vector3fix16;
 
+#define FIX_PIDIV2 0x1922
+#define FIX_PI 0x3244
 #define FIX_2PI 0x6488
 
 typedef union Matrix2x2

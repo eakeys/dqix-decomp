@@ -97,7 +97,9 @@ struct GameResources
 
     char unknown_36e9[0x13]; // jpn: 0x34d9
 
-    void* unknown_ptr_array_36fc[7]; // jpn: 0x34ec
+    void* unknown_ptr_array_36fc[3]; // jpn: 0x34ec
+    void* unknown_ptr_3708; // jpn: 0x34f8
+    void* unknown_ptr_370c[3];
     void* unknown_ptr_3718; // jpn: 0x3508
     void* unknown_ptr_array_371c[8]; // jpn: 0x350c
 

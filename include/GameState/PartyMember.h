@@ -3,6 +3,20 @@
 #include "Combatant.h"
 #include "../Resource/ItemData.h"
 
+// sizeof >= 0x1c
+struct CharacterCustomizationData
+{
+                 // torso, leg, face, hair, arm, foot, headgear, weapon, shield, accessory
+    /* 0x00   */ short modelIDs[10];
+    /* 0x14.0 */ unsigned char gender : 1; // 0 = m, 1 = f (matches nouns)
+    /* 0x14.1 */ unsigned char unknown_14_1 : 3;
+    /* 0x14.4 */ unsigned char unknown_14_4 : 4;
+    /* 0x15.0 */ unsigned char unknown_15_0 : 4;
+    /* 0x16   */ short unknown_16;
+    /* 0x18   */ short unknown_18;
+    /* 0x1a   */ short unknown_1a;
+};
+
 // sizeof == 0x964 (usa), 0x8cc (jpn)
 // exists at GameState+0x474 in an array
 class PartyMemberStats
@@ -11,14 +25,13 @@ public:
     char unk_0[0x16c];
     /* 0x16c */ unsigned short vocationLevels_[13];
     /* 0x186 */ unsigned char revocationCounts_[13];
-                // (torso, leg, -, -, -, arm, foot, head, weapon, shield, accessory)
+                // (torso, leg, -, -, -, arm, foot, headgear, weapon, shield, accessory)
     /* 0x194 */ ItemData equippedItemData_[11];
     char unk_2f4[0x454 - 0x2f4];
     /* 0x454 */ short inventory_[8];
-    char unk_464[0x9c - 0x64];
-    /* 0x49c.0 */ unsigned char gender_ : 1; // 0 = m, 1 = f (matches nouns)
-    unsigned char unk_49c_rest : 7;
-    char unk_49d[0x56f - 0x49d];
+    char unk_464[0x88 - 0x64];
+    /* 0x488 */ CharacterCustomizationData customization_;
+    char unk_4a4[0x56f - 0x4a4];
 
 #if defined(usa) // see func_0208349c
     /* usa: 0x56f, jpn: ----- */ char blankStringBuffer_[1];
@@ -37,6 +50,14 @@ public:
     char unk_850[0x964 - 0x850]; // jpn: 0x7b8
 
 public:
+    // slot is 0-10 matching ItemData array
+    char* GetEquippedItemName(int slot);
+    void PrepareItemDataPointers();
+    ItemData* GetEquippedItemByID(short id);
+    // slot override will be used if item type == 11
+    void SetEquippedItem(const ItemData* item, int slotFallback);
+    void RemoveEquippedItem(int slot);
+
     void AddHeldItem(short id);
     bool RemoveHeldItemByPosition(int pos);
     bool RemoveHeldItemByType(short id);

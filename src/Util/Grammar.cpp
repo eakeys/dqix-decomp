@@ -325,7 +325,7 @@ void Noun::PopulateFromPartyMember(int index)
         return;
     Populate(member->baseStats_->name, member->baseStats_->name,
         0, 0, 0, 0,
-        member->partyMemberStats_->gender_,
+        member->partyMemberStats_->customization_.gender,
         false, // not plurale tantum
         true,  // is a person
         false, // doesn't (automatically!) start with a vowel
@@ -339,7 +339,7 @@ void Noun::PopulateFromPartyMember(PartyMember* member)
         return;
     Populate(member->baseStats_->name, member->baseStats_->name,
         0, 0, 0, 0,
-        member->partyMemberStats_->gender_,
+        member->partyMemberStats_->customization_.gender,
         false, // not plurale tantum
         true,  // is a person
         false, // doesn't (automatically!) start with a vowel

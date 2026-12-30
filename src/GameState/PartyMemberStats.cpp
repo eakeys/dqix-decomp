@@ -1,6 +1,156 @@
 #include "GameState/PartyMember.h"
 
-// more functions to follow...
+extern "C"
+{
+}
+
+char* PartyMemberStats::GetEquippedItemName(int slot)
+{
+    char* lookup[] =
+    {
+        /* 0 */ torsoArmorName_,
+        /* 1 */ legArmorName_,
+        /*2-4*/ blankStringBuffer_, blankStringBuffer_, blankStringBuffer_,
+        /* 5 */ armArmorName_,
+        /* 6 */ footArmorName_,
+        /* 7 */ headArmorName_,
+        /* 8 */ weaponName_,
+        /* 9 */ shieldName_,
+        /*10 */ accessoryName_
+    };
+    return lookup[slot];
+}
+
+void PartyMemberStats::PrepareItemDataPointers()
+{
+    for (int i = 0; i < 11; i++)
+    {
+        equippedItemData_[i].Reset();
+        equippedItemData_[i].name = GetEquippedItemName(i);
+        equippedItemData_[i].extra = &extendedItemData_[i];
+    }
+}
+
+ItemData* PartyMemberStats::GetEquippedItemByID(short id)
+{
+    for (int i = 0; i < 11; i++)
+    {
+        if (equippedItemData_[i].itemID == id)
+            return &equippedItemData_[i];
+    }
+    return NULL;
+}
+
+void PartyMemberStats::SetEquippedItem(const ItemData* item, int slotFallback)
+{
+    if (item == NULL)
+        return;
+    int storageIndex = -1;
+    switch (item->itemType)
+    {
+    case 0:
+        storageIndex = 8;
+        break;
+    case 1:
+        storageIndex = 9;
+        break;
+    case 4:
+        storageIndex = 7;
+        break;
+    case 2:
+        storageIndex = 0;
+        break;
+    case 5:
+        storageIndex = 5;
+        break;
+    case 3:
+        storageIndex = 1;
+        break;
+    case 6:
+        storageIndex = 6;
+        break;
+    case 7:
+        storageIndex = 10;
+        break;
+    case 11:
+        storageIndex = slotFallback;
+        break;
+    }
+    if (storageIndex < 0)
+        return;
+    ItemData* target = &equippedItemData_[storageIndex];
+    ItemDataExtended* extTarget = target->extra;
+    char* targetName = target->name;
+    ItemDataExtended* extSource = item->extra;
+    *extTarget = *extSource;
+    *targetName = 0;
+    if (item->name != NULL)
+    {
+        memset(targetName, 0, 0x30);
+        sprintf(targetName, item->name);
+    }
+    target->Reset();
+    *target = *item;
+    target->extra = &extendedItemData_[storageIndex];
+    target->name = GetEquippedItemName(storageIndex);
+}
+
+void PartyMemberStats::RemoveEquippedItem(int slot)
+{
+    ItemData* itemDataArray;
+    int itemDataSlot = -1;
+    int modelIDSlot = -1;
+    switch (slot)
+    {
+    case 0:
+        itemDataSlot = 8;
+        modelIDSlot = 7;
+        break;
+    case 1:
+        itemDataSlot = 9;
+        modelIDSlot = 8;
+        break;
+    case 4:
+        itemDataSlot = 7;
+        modelIDSlot = 6;
+        break;
+    case 2:
+        itemDataSlot = 0;
+        modelIDSlot = 0;
+        break;
+    case 5:
+        itemDataSlot = 5;
+        modelIDSlot = 4;
+        break;
+    case 3:
+        itemDataSlot = 1;
+        modelIDSlot = 1;
+        break;
+    case 6:
+        itemDataSlot = 6;
+        modelIDSlot = 5;
+        break;
+    case 7:
+        itemDataSlot = 10;
+        modelIDSlot = 9;
+        break;
+    }
+    if (itemDataSlot < 0 || modelIDSlot < 0)
+        return;
+
+    itemDataArray = equippedItemData_;
+
+    ItemData* mainData = &itemDataArray[itemDataSlot];
+    ItemDataExtended* extData = mainData->extra;
+    char* itemName = mainData->name;
+    customization_.modelIDs[modelIDSlot] = -1;
+    memset(extData, 0, sizeof(ItemDataExtended));
+    itemName[0] = 0;
+    mainData->Reset();
+    itemDataArray[itemDataSlot].extra = &extendedItemData_[itemDataSlot];
+    mainData->name = GetEquippedItemName(itemDataSlot);
+}
+
 
 void PartyMemberStats::AddHeldItem(short id)
 {
@@ -89,4 +239,5 @@ int PartyMemberStats::GetNumHeldItemsOfType(short id) const
     return counter;
 }
 
-// more functions to follow...
+// another use of it comes later on in this TU but this matches things for now
+void hack_to_emit_itemdata_copy_assignment() { ItemData a, b; a = b; }

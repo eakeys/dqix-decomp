@@ -220,10 +220,10 @@ src/Graphics/Model3D.cpp:
     complete
     .text start:0x0207e264 end:0x0207ed1c
 
-// true range is probably [02082828, 02086404)
+// starts at 02082828 if not earlier, and probably same TU as PartyState
 src/GameState/PartyMemberStats.cpp:
     complete
-    .text start:0x02083834 end:0x020839dc
+    .text start:0x0208349c end:0x020839dc
 
 src/GameState/PartyState.cpp:
     complete
@@ -540,7 +540,7 @@ src/Resource/ItemAbilityStrings.cpp:
     .data start:0x020f296c end:0x020f29dc
 
 src/Resource/ItemData.cpp:
-    .text start:0x020de31c end:0x020df774
+    .text start:0x020de1d4 end:0x020df774
 
 src/Resource/StringList.cpp:
     complete

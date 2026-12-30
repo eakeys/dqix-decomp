@@ -1786,7 +1786,7 @@ static int TextConditional_HostMale(GameState* state, TextManager*, int)
     PartyMember* hero = state->GetPartyMemberByIndex(0);
     if (hero != NULL)
     {
-        return hero->partyMemberStats_->gender_;
+        return hero->partyMemberStats_->customization_.gender;
     }
     return 0;
 }
@@ -1796,7 +1796,7 @@ static int TextConditional_AddresseeMale(GameState* state, TextManager*, int)
     PartyMember* protag = state->GetCartridgeProtagonist();
     if (protag != NULL)
     {
-        return protag->partyMemberStats_->gender_;
+        return protag->partyMemberStats_->customization_.gender;
     }
     return 0;
 }
@@ -1806,7 +1806,7 @@ static int TextConditional_HeroMale(GameState* state, TextManager*, int)
     PartyMember* hero = state->GetPartyMemberByIndex(0);
     if (hero != NULL)
     {
-        return hero->partyMemberStats_->gender_;
+        return hero->partyMemberStats_->customization_.gender;
     }
     return 0;
 }
@@ -1816,7 +1816,7 @@ static int TextConditional_LeaderMale(GameState* state, TextManager*, int)
     PartyMember* leader = state->GetPartyLeader();
     if (leader != NULL)
     {
-        return leader->partyMemberStats_->gender_;
+        return leader->partyMemberStats_->customization_.gender;
     }
     return 0;
 }
@@ -1829,7 +1829,7 @@ static int TextConditional_FemaleParty(GameState* state, TextManager*, int)
         PartyMember* member = state->GetPartyMemberByIndex(partyState->partyObjectIndices_[i]);
         if (member != NULL)
         {
-            if (member->partyMemberStats_->gender_ == 0) // male
+            if (member->partyMemberStats_->customization_.gender == 0) // male
                 return 1; // not all-female
         }
     }

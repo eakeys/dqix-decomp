@@ -9,19 +9,17 @@
 #define func_020836e4 func_02083fdc
 #endif
 
-// I don't like exposing this in a header but this is almost certainly
-// needed within an inline
-extern "C"
-{
-    // types are ItemDataNAT::Entry
-    // ItemDataNAT::Entry::operator=
-    void func_020836e4(void*, const void*);
-}
-
 // sizeof == 0x20
 struct ItemDataExtended
 {
-    char unk[0x20];
+    int unk_0;
+    int unk_4;
+    int unk_8;
+    int unk_c;
+    int unk_10;
+    int unk_14;
+    int unk_18;
+    int unk_1c;
 };
 
 // sizeof == 0x20
@@ -39,10 +37,16 @@ struct ItemData
     // acquired this item or not
     unsigned int flagIDOffset : 11;
     unsigned int unk_c_23 : 9;
-    char unk_10[6];
-    short unknown_16;
+    unsigned int unknown_10_0 : 10;
+    unsigned int unknown_10_10 : 10;
+    unsigned int unk_10_20 : 12;
+    unsigned short unknown_14;
+    unsigned short unknown_16;
     short itemID;
-    char unk_1a[0x6];
+    unsigned short unknown_1a;
+    unsigned short unknown_1c;
+
+    void Reset();
 };
 
 // This is similar to the NAT<> template but I can't figure out how to
@@ -186,8 +190,8 @@ public:
     static inline void SwapEntries(ItemData* a, ItemData* b)
     {
         ItemData tmp = *a;
-        func_020836e4(a, b);
-        func_020836e4(b, &tmp);
+        *a = *b;
+        *b = tmp;
     }
 
     // cocktail shaker sort

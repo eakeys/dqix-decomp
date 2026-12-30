@@ -37,6 +37,33 @@ static inline ItemData* AllocateItemData(SafeAllocator* alloc, int numEntries, i
 #endif
 }
 
+void ItemData::Reset()
+{
+    extra = NULL;
+    name = NULL;
+    // might have been a union originally?
+#ifdef __MWERKS__
+    *(int*)((char*)this + 8) = 0;
+    *(int*)((char*)this + 12) = 0;
+#else
+    itemType = 0;
+    itemSubtype = 0;
+    unk_8_9 = 0;
+    unknown_8_25 = 0;
+    unk_8_26 = 0;
+    unk_c_0 = 0;
+    flagIDOffset = 0;
+    unk_c_23 = 0;
+#endif
+    unknown_14 = 0;
+    unknown_16 = 0;
+    itemID = -1;
+    unknown_1a = 0;
+    unknown_1c = 0;
+    unknown_10_0 = 999;
+    unknown_10_10 = 999;
+}
+
 static int IDPredicate(const ItemData* entry)
 {
     return entry->itemID;

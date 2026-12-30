@@ -2,10 +2,14 @@
 
 extern "C"
 {
+#ifdef jpn
+    int func_020d4a54(const char*); // string length
+#endif
 }
 
 char* PartyMemberStats::GetEquippedItemName(int slot)
 {
+#if defined(usa)
     char* lookup[] =
     {
         /* 0 */ torsoArmorName_,
@@ -19,6 +23,9 @@ char* PartyMemberStats::GetEquippedItemName(int slot)
         /*10 */ accessoryName_
     };
     return lookup[slot];
+#elif defined(jpn)
+    return equippedItemNames_[slot];
+#endif
 }
 
 void PartyMemberStats::PrepareItemDataPointers()
@@ -83,12 +90,19 @@ void PartyMemberStats::SetEquippedItem(const ItemData* item, int slotFallback)
     char* targetName = target->name;
     ItemDataExtended* extSource = item->extra;
     *extTarget = *extSource;
+    
+#if defined(usa)
     *targetName = 0;
     if (item->name != NULL)
     {
         memset(targetName, 0, 0x30);
         sprintf(targetName, item->name);
     }
+#elif defined(jpn)
+    memset(targetName, 0, 0x14);
+    if (item->name != NULL)
+        memcpy(targetName, item->name, func_020d4a54(item->name));
+#endif
     target->Reset();
     *target = *item;
     target->extra = &extendedItemData_[storageIndex];
@@ -145,7 +159,11 @@ void PartyMemberStats::RemoveEquippedItem(int slot)
     char* itemName = mainData->name;
     customization_.modelIDs[modelIDSlot] = -1;
     memset(extData, 0, sizeof(ItemDataExtended));
+#if defined(usa)
     itemName[0] = 0;
+#elif defined(jpn)
+    memset(itemName, 0, 0x14);
+#endif
     mainData->Reset();
     itemDataArray[itemDataSlot].extra = &extendedItemData_[itemDataSlot];
     mainData->name = GetEquippedItemName(itemDataSlot);

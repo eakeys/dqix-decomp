@@ -50,7 +50,7 @@ public:
     char unk_850[0x964 - 0x850]; // jpn: 0x7b8
 
 public:
-    // slot is 0-10 matching ItemData array
+    // slot is 0-10 matching ItemData array. inlined & optimized out in jpn
     char* GetEquippedItemName(int slot);
     void PrepareItemDataPointers();
     ItemData* GetEquippedItemByID(short id);

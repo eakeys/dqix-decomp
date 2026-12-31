@@ -4,6 +4,7 @@
 #include "../Graphics/SPRSprite.h"
 #include "GridMenu.h"
 #include "BGTextUIControl.h"
+#include "../Resource/StringList.h"
 
 // sizeof == 0x428c (usa)
 // all code exists within overlay 5
@@ -15,8 +16,14 @@ public:
     SafeAllocator allocArray_28_[10];
     SafeAllocator allocArray_f0_[16];
 
-    char unk_230[0xee4 - 0x230];
-    DualInputGridMenu dualGridMenu_ee4_; // see 02159904
+    char unk_230[0xdf8 - 0x230];
+    StringList stringList_df8_;
+    char unk_e10[0x84 - 0x10];
+    BGLayer bgLayer_e84_; // main BG1, used for background, box containing name & lvl and sort method
+    BGLayer bgLayer_ea4_; // main BG2, used for background of grid menu/tabs
+    BGLayer bgLayer_ec4_;
+    // this is actually some bigger object with e.g. func_0205d794 as a member function
+    DualInputGridMenu dualGridMenu_ee4_;
     char unk_f7c[0xa0 - 0x7c];
     BGTextUIControl bgControls_fa0_[3];
     char unk_1240[0x19f4 - 0x1240];
@@ -43,11 +50,20 @@ public:
     char unk_3d78[0xb8 - 0x78];
     unsigned char unknown_3db8_;
     char unk_3db9[3];
-    unsigned char unknown_3dbc_;
-    char unk_3dbd[0x428c - 0x3dbd];
+    unsigned char maybeCurrentTab_3dbc_;
+    char unk_3dbd[0xcc - 0xbd];
+    // 0x800: sorting method text needs refresh
+    int bgDirtyFlags_3dcc_;
+    char unk_3dd0[4];
+    unsigned char sortingMethods_3dd4_[8];
+    char unk_3ddc[0x428c - 0x3ddc];
 
 
 public:
     // 0215a418, draws the 8 stacked boxes showing what the selected char is wearing
     void DrawOverviewBoxes();
+    // 0215a620, submits rendered text for sorting method
+    void DrawSortingMethodText();
+    // 0215a720, draws background of grid menu & tabs
+    void DrawGridMenuBackground();
 };

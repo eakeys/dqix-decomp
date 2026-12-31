@@ -697,7 +697,7 @@ void BGLayer::BlitSprite(const Sprite* obj, short sourceTileX, short sourceTileY
         destTileX, destTileY, width, height, palette);
 }
 
-void BGLayer::BlitSpriteByIndex(unsigned int objIdx, short sourceTileX, short sourceTileY,
+void BGLayer::BlitSpriteByIndex(unsigned char objIdx, short sourceTileX, short sourceTileY,
     short destTileX, short destTileY, short width, short height, unsigned short palette)
 {
     if (numSprites_ <= objIdx)
@@ -728,7 +728,7 @@ void BGLayer::BlitSprite(const Sprite* obj,
     BlitSpriteToBuffer(indexBuffer_, obj, 0, 0, destTileX, destTileY, w, h, palette);
 }
 
-void BGLayer::BlitSpriteByIndex(unsigned int objIdx,
+void BGLayer::BlitSpriteByIndex(unsigned char objIdx,
     short destTileX, short destTileY, unsigned short palette)
 {
     if (numSprites_ <= objIdx)
@@ -810,7 +810,7 @@ void BGLayer::BlitSpriteRepeated(const Sprite* obj, short width, short height,
     }
 }
 
-void BGLayer::BlitSpriteByIndexRepeated(unsigned int objIdx, short width, short height,
+void BGLayer::BlitSpriteByIndexRepeated(unsigned char objIdx, short width, short height,
         short destTileX, short destTileY, short countX, short countY, unsigned short palette)
 {
     if (numSprites_ <= objIdx || sprites_ == NULL)

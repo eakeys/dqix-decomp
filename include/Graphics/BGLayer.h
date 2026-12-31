@@ -116,18 +116,18 @@ public:
         short destTileX, short destTileY,
         short width, short height, unsigned short palette);
 
-    void BlitSpriteByIndex(unsigned int objIdx, short sourceTileX, short sourceTileY,
+    void BlitSpriteByIndex(unsigned char objIdx, short sourceTileX, short sourceTileY,
         short destTileX, short destTileY,
         short width, short height, unsigned short palette);
 
     void BlitSprite(const Sprite* obj, short destTileX, short destTileY, unsigned short palette);
-    void BlitSpriteByIndex(unsigned int objIdx, short destTileX, short destTileY, unsigned short palette);
+    void BlitSpriteByIndex(unsigned char objIdx, short destTileX, short destTileY, unsigned short palette);
 
     void SetPaletteInRegion(short x, short y, short width, short height, unsigned short palette);
 
     void BlitSpriteRepeated(const Sprite* obj, short width, short height,
         short destTileX, short destTileY, short countX, short countY, unsigned short palette);
-    void BlitSpriteByIndexRepeated(unsigned int objIdx, short width, short height,
+    void BlitSpriteByIndexRepeated(unsigned char objIdx, short width, short height,
         short destTileX, short destTileY, short countX, short countY, unsigned short palette);
 
     // Function looks like it handles extended palette setting, but it

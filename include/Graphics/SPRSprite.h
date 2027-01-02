@@ -62,29 +62,28 @@ public:
         TexturePiece* pieces;
     };
 
-    int polygonID_;
-    // probably only supports formats 3 (16-color) and 4 (256-color)?
-    unsigned short textureFormat_;
-    unsigned short numTextures_;
-    Texture* textures_;
-    SpriteAnimation* animations_;
-    unsigned int paletteVRAMOffset_;
-    Names animationNames_;
-    Vector3fix position_;
-    Vector3fix rotation_;
-    Vector3fix scale_;
-    char unk_40[0x30];
-    int currentFrameIdx_;
-    int animationIdx_;
-    int frameStartTimestamp_;
-    unsigned int currentFrameDuration_;
-    unsigned short tint_;
-    short alpha_;
-    unsigned char initialized_ : 1;
-    unsigned char unknown_84_1_ : 1;
-    unsigned char unknown_84_2_ : 1;
-    unsigned char pad_84_upper : 5;
-    char pad_85[3];
+    /* 0x00 */ int polygonID_;
+               // probably only supports formats 3 (16-color) and 4 (256-color)?
+    /* 0x04 */ unsigned short textureFormat_;
+    /* 0x06 */ unsigned short numTextures_;
+    /* 0x08 */ Texture* textures_;
+    /* 0x0c */ SpriteAnimation* animations_;
+    /* 0x10 */ unsigned int paletteVRAMOffset_;
+    /* 0x14 */ Names animationNames_;
+    /* 0x1c */ Vector3fix position_;
+    /* 0x28 */ Vector3fix rotation_;
+    /* 0x34 */ Vector3fix scale_;
+    /* 0x40 */ char unk_40[0x30];
+    /* 0x70 */ int currentFrameIdx_;
+    /* 0x74 */ int animationIdx_;
+    /* 0x78 */ int frameStartTimestamp_;
+    /* 0x7c */ unsigned int currentFrameDuration_;
+    /* 0x80 */ unsigned short tint_;
+    /* 0x82 */ short alpha_;
+    /* 0x84.0 */ unsigned char initialized_ : 1;
+    /* 0x84.1 */ unsigned char unknown_84_1_ : 1;
+    /* 0x84.2 */ unsigned char unknown_84_2_ : 1;
+    /* 0x84.3 */ unsigned char pad_84_upper : 5;
 
     void Reset();
     void Release();
